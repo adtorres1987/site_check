@@ -28,4 +28,4 @@ For each case with a numeric result:
 4. Compare with `expected.json`. The difference must be ≤ `tolerance_pct` (1%).
 5. Open `invalid_self_intersection.geojson` and confirm with *Check Validity* that it is invalid.
 
-Record the outcome in the progress log ("Registro de progreso") in `PLAN.md`.
+Record the outcome in the project's progress log.

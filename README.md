@@ -6,7 +6,7 @@ Draw or upload a polygon (a parcel or a project footprint) and Site Check overla
 - **MVP layers:** CAL FIRE Fire Hazard Severity Zones (FHSZ, State and Local Responsibility Areas) and FEMA flood zones (NFHL, *effective* data only).
 - **One core, three interfaces:** a single Python package (`core/site_check_core`) powers QGIS Desktop, QGIS Server and a web app.
 
-> **Status:** Phase 0 (foundation). The repository, tooling, reference-data pipeline and test polygons are in place. The overlay engine and the QGIS plugin come in Phase 1. The phased plan lives in [PLAN.md](PLAN.md) (in Spanish).
+> **Status:** Phase 0 (foundation). The repository, tooling, reference-data pipeline and test polygons are in place. The overlay engine and the QGIS plugin come in Phase 1.
 
 ## Getting started
 
