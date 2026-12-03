@@ -34,7 +34,7 @@ How do you check that the public data you rely on is still current?
 
 ## Notas para publicar
 
-- Imagen o GIF sugerido: captura de QGIS con `border_high_very_high` sobre `fhsz_sra` (High y Very High con colores distintos) y el borde atravesando el cuadrado; como segunda imagen, la consola de Python con las 12 líneas `OK`.
+- Imagen: [`fase-0-base.png`](fase-0-base.png), exportada desde un Print Layout de QGIS. Muestra `border_high_very_high` sobre `fhsz_sra` (Moderate, High y Very High) con un mapa base de OSM, una leyenda, el título "One parcel, two fire-risk levels: 50% High · 50% Very High" y los créditos de OSM y CAL FIRE. Segunda imagen opcional: la consola de Python con las 12 líneas `OK`.
 - Datos usados en el post (verificados en el Registro de progreso):
   - Área del condado: 52,073 km² (límite de TIGERweb, en EPSG:3310).
   - 5 polígonos de prueba; 12/12 comprobaciones coinciden con QGIS 4.0.3 (revisión de David, 2026-12-03).
