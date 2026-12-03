@@ -1,6 +1,6 @@
 {
   "inside_very_high.geojson": {
-    "description": "Totalmente dentro de una zona Very High (SRA).",
+    "description": "Fully inside an SRA Very High zone.",
     "area_m2": 160003.71,
     "tolerance_pct": 1.0,
     "layers": {
@@ -15,7 +15,7 @@
     }
   },
   "outside_all_layers.geojson": {
-    "description": "Fuera de todas las capas de riesgo.",
+    "description": "Outside every hazard layer.",
     "area_m2": 159999.43,
     "tolerance_pct": 1.0,
     "layers": {
@@ -25,7 +25,7 @@
     }
   },
   "border_high_very_high.geojson": {
-    "description": "Cruza el borde High / Very High (aprox. 50/50).",
+    "description": "Crosses the High / Very High border (about 50/50).",
     "area_m2": 160000.21,
     "tolerance_pct": 1.0,
     "layers": {
@@ -40,7 +40,7 @@
     }
   },
   "inside_very_high_epsg2229.geojson": {
-    "description": "El mismo polígono que inside_very_high, en EPSG:2229 (State Plane V, pies).",
+    "description": "Same polygon as inside_very_high, in EPSG:2229 (State Plane Zone V, US feet).",
     "area_m2": 160000.73,
     "tolerance_pct": 1.0,
     "layers": {
@@ -55,7 +55,7 @@
     }
   },
   "invalid_self_intersection.geojson": {
-    "description": "Moño (bowtie) con auto-intersección: debe dar un error controlado.",
+    "description": "Self-intersecting bowtie: must raise a controlled error.",
     "expected_error": "InvalidGeometryError"
   }
 }

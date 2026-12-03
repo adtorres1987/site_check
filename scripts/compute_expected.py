@@ -49,16 +49,16 @@ class TestCase:
 
 
 TEST_CASES: tuple[TestCase, ...] = (
-    TestCase("inside_very_high.geojson", "Totalmente dentro de una zona Very High (SRA)."),
-    TestCase("outside_all_layers.geojson", "Fuera de todas las capas de riesgo."),
-    TestCase("border_high_very_high.geojson", "Cruza el borde High / Very High (aprox. 50/50)."),
+    TestCase("inside_very_high.geojson", "Fully inside an SRA Very High zone."),
+    TestCase("outside_all_layers.geojson", "Outside every hazard layer."),
+    TestCase("border_high_very_high.geojson", "Crosses the High / Very High border (about 50/50)."),
     TestCase(
         "inside_very_high_epsg2229.geojson",
-        "El mismo polígono que inside_very_high, en EPSG:2229 (State Plane V, pies).",
+        "Same polygon as inside_very_high, in EPSG:2229 (State Plane Zone V, US feet).",
     ),
     TestCase(
         "invalid_self_intersection.geojson",
-        "Moño (bowtie) con auto-intersección: debe dar un error controlado.",
+        "Self-intersecting bowtie: must raise a controlled error.",
         expected_error="InvalidGeometryError",
     ),
 )
