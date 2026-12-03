@@ -27,11 +27,13 @@ class ClassShare:
         hazard_class: Clase (p. ej. "Very High" o "AE").
         area_m2: Área afectada en metros cuadrados.
         pct: Porcentaje del área del terreno.
+        geometry: Parte del terreno que cae en la clase, en `AREA_CRS`.
     """
 
     hazard_class: str
     area_m2: float
     pct: float
+    geometry: BaseGeometry
 
 
 @dataclass(frozen=True)
@@ -132,8 +134,13 @@ def calculate_affected_area_pct(
 
 
 def _class_share(hazard_class: str, pieces: list[BaseGeometry], site_area: float) -> ClassShare:
-    area = shapely.union_all(pieces).area
-    return ClassShare(hazard_class=hazard_class, area_m2=area, pct=FULL_PCT * area / site_area)
+    piece = shapely.union_all(pieces)
+    return ClassShare(
+        hazard_class=hazard_class,
+        area_m2=piece.area,
+        pct=FULL_PCT * piece.area / site_area,
+        geometry=piece,
+    )
 
 
 def _analyze_layer(

@@ -49,6 +49,12 @@ def test_shares_report_area_in_square_meters() -> None:
     assert share.area_m2 == pytest.approx(50.0)
 
 
+def test_shares_keep_the_piece_of_the_site_in_each_class() -> None:
+    (share,) = calculate_affected_area_pct(box(0, 0, 10, 10), [_zone("X", box(5, 0, 20, 10))])
+
+    assert share.geometry.equals(box(5, 0, 10, 10))
+
+
 def test_shares_are_sorted_by_percentage_descending() -> None:
     zones = [_zone("Low", box(0, 0, 2, 10)), _zone("High", box(2, 0, 10, 10))]
 
