@@ -8,16 +8,18 @@ version = "0.0.1"
 description = "Cruza un polígono con capas públicas de riesgo (incendio, inundación) y reporta el % de área afectada."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+# Mínimos compatibles con lo que incluye QGIS 4 (shapely 2.1, pyproj 3.7, pyogrio 0.12).
+dependencies = [
+    "shapely>=2.1",
+    "pyproj>=3.6",
+    "pyogrio>=0.10",
+]
 
 [project.optional-dependencies]
 # Ingesta de capas de referencia (scripts/), no la usa el núcleo.
 ingest = [
     "requests>=2.32",
     "geopandas>=1.0",
-    "pyogrio>=0.10",
-    "shapely>=2.0",
-    "pyproj>=3.6",
 ]
 dev = [
     "site-check[ingest]",
@@ -27,6 +29,7 @@ dev = [
     "pre-commit>=3.7",
     "types-requests",
     "pandas-stubs",
+    "types-shapely",
 ]
 
 [tool.setuptools.packages.find]
@@ -70,5 +73,5 @@ module = ["site_check_core.*"]
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["geopandas.*", "shapely.*"]
+module = ["geopandas.*", "pyogrio.*"]
 ignore_missing_imports = true
