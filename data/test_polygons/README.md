@@ -29,3 +29,13 @@ For each case with a numeric result:
 5. Open `invalid_self_intersection.geojson` and confirm with *Check Validity* that it is invalid.
 
 Record the outcome in the project's progress log.
+
+## Fixtures for automated tests
+
+`fixtures/` holds small excerpts of the real reference layers: each hazard layer is clipped to a 1 km margin around every test polygon, and the county boundary is copied whole. Its `manifest.json` keeps the original source and download date. The core tests (`core/tests/test_reference_polygons.py`) run against these excerpts, so CI needs neither network access nor the full GeoPackages, and gets the same results as the full data.
+
+Regenerate them after re-downloading the reference data:
+
+```bash
+python scripts/build_fixtures.py
+```

@@ -59,7 +59,7 @@ ignore = ["D203", "D213"]
 "scripts/tests/**" = ["D", "PLR2004"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["site_check_core", "fetch_reference", "reference_sources", "compute_expected"]
+known-first-party = ["site_check_core", "fetch_reference", "reference_sources", "compute_expected", "build_fixtures"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
