@@ -1,0 +1,87 @@
+"""Catálogo de fuentes públicas que descarga `fetch_reference.py`.
+
+Cada fuente apunta a una capa de un servicio ArcGIS REST (MapServer o
+FeatureServer). Cambiar una URL o agregar una capa se hace aquí, sin tocar la
+lógica de descarga.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class ReferenceSource:
+    """Una capa pública que se descarga y recorta a la región.
+
+    Attributes:
+        layer_id: Identificador estable; nombra el GPKG y la entrada del manifiesto.
+        title: Nombre legible para reportes.
+        publisher: Organismo que publica el dato.
+        layer_url: URL de la capa REST (termina en el id de la capa).
+        info_url: Página oficial con la descripción del dato.
+        out_fields: Campos que se conservan.
+        status: Estado legal del dato (p. ej. "adopted", "recommended", "effective").
+        notes: Aviso que debe acompañar al dato en el reporte.
+    """
+
+    layer_id: str
+    title: str
+    publisher: str
+    layer_url: str
+    info_url: str
+    out_fields: tuple[str, ...]
+    status: str
+    notes: str
+
+
+REGION_BOUNDARY = ReferenceSource(
+    layer_id="region_boundary",
+    title="County boundary (TIGERweb Counties)",
+    publisher="U.S. Census Bureau",
+    layer_url="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1",
+    info_url="https://tigerweb.geo.census.gov/tigerwebmain/TIGERweb_main.html",
+    out_fields=("GEOID", "NAME"),
+    status="current",
+    notes="Límite del condado usado para recortar las capas y validar la región.",
+)
+
+_CALFIRE_INFO_URL = "https://osfm.fire.ca.gov/fhsz"
+_FHSZ_FIELDS = ("SRA", "FHSZ", "FHSZ_Description")
+
+FHSZ_SRA = ReferenceSource(
+    layer_id="fhsz_sra",
+    title="Fire Hazard Severity Zones in State Responsibility Area (SRA)",
+    publisher="CAL FIRE / OSFM",
+    layer_url="https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/FHSZSRA_23_3/FeatureServer/0",
+    info_url=_CALFIRE_INFO_URL,
+    out_fields=_FHSZ_FIELDS,
+    status="adopted",
+    notes="Mapa del 29-sep-2023, adoptado el 31-ene-2024, vigente desde el 1-abr-2024.",
+)
+
+FHSZ_LRA = ReferenceSource(
+    layer_id="fhsz_lra",
+    title="Fire Hazard Severity Zones in Local Responsibility Area (LRA)",
+    publisher="CAL FIRE / OSFM",
+    layer_url="https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/FHSALRA25_v1_All/FeatureServer/0",
+    info_url=_CALFIRE_INFO_URL,
+    out_fields=_FHSZ_FIELDS,
+    status="recommended",
+    notes=(
+        "Mapa recomendado por CAL FIRE (24-mar-2025). Cada ciudad lo adopta por "
+        "ordenanza; el reporte debe indicar si está recomendado o adoptado."
+    ),
+)
+
+NFHL_FLOOD_ZONES = ReferenceSource(
+    layer_id="nfhl_flood_zones",
+    title="National Flood Hazard Layer - Flood Hazard Zones",
+    publisher="FEMA",
+    layer_url="https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28",
+    info_url="https://hazards.fema.gov/femaportal/wps/portal/NFHLWMS",
+    out_fields=("DFIRM_ID", "VERSION_ID", "FLD_ZONE", "ZONE_SUBTY", "SFHA_TF", "STATIC_BFE"),
+    status="effective",
+    notes="Solo datos effective. Los datos preliminares o pendientes no sirven para seguros.",
+)
+
+HAZARD_SOURCES: tuple[ReferenceSource, ...] = (FHSZ_SRA, FHSZ_LRA, NFHL_FLOOD_ZONES)
+"""Capas de riesgo que se recortan a la región."""
