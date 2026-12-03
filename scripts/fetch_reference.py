@@ -216,6 +216,7 @@ def _manifest_entry(record: LayerRecord) -> dict[str, Any]:
         "source_url": source.layer_url,
         "info_url": source.info_url,
         "status": source.status,
+        "class_field": source.class_field,
         "notes": source.notes,
         "file": record.file_name,
         "layer_name": source.layer_id,

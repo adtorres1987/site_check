@@ -76,6 +76,7 @@ def test_build_manifest_records_source_date_and_crs() -> None:
     assert entry["crs"] == AREA_CRS
     assert entry["feature_count"] == 42
     assert entry["status"] == "adopted"
+    assert entry["class_field"] == "FHSZ_Description"
     assert manifest["region"] == "Test County"
     json.dumps(manifest)
 

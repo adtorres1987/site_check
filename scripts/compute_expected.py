@@ -21,6 +21,7 @@ import geopandas as gpd
 from shapely import union_all
 from shapely.geometry.base import BaseGeometry
 
+from reference_sources import HAZARD_SOURCES
 from site_check_core.settings import AREA_CRS, reference_data_dir
 
 logger = logging.getLogger("compute_expected")
@@ -31,11 +32,7 @@ PCT_DECIMALS = 2
 FULL_PCT = 100.0
 AREA_TOLERANCE_PCT = 1.0
 
-CLASS_FIELDS: dict[str, str] = {
-    "fhsz_sra": "FHSZ_Description",
-    "fhsz_lra": "FHSZ_Description",
-    "nfhl_flood_zones": "FLD_ZONE",
-}
+CLASS_FIELDS: dict[str, str] = {source.layer_id: source.class_field for source in HAZARD_SOURCES}
 """Campo que define la clase de cada capa de riesgo."""
 
 

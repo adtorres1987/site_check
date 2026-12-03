@@ -19,6 +19,7 @@ class ReferenceSource:
         layer_url: URL de la capa REST (termina en el id de la capa).
         info_url: Página oficial con la descripción del dato.
         out_fields: Campos que se conservan.
+        class_field: Campo que define la clase de riesgo (vacío si la capa no tiene clases).
         status: Estado legal del dato (p. ej. "adopted", "recommended", "effective").
         notes: Aviso que debe acompañar al dato en el reporte.
     """
@@ -29,6 +30,7 @@ class ReferenceSource:
     layer_url: str
     info_url: str
     out_fields: tuple[str, ...]
+    class_field: str
     status: str
     notes: str
 
@@ -40,6 +42,7 @@ REGION_BOUNDARY = ReferenceSource(
     layer_url="https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1",
     info_url="https://tigerweb.geo.census.gov/tigerwebmain/TIGERweb_main.html",
     out_fields=("GEOID", "NAME"),
+    class_field="",
     status="current",
     notes="Límite del condado usado para recortar las capas y validar la región.",
 )
@@ -54,6 +57,7 @@ FHSZ_SRA = ReferenceSource(
     layer_url="https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/FHSZSRA_23_3/FeatureServer/0",
     info_url=_CALFIRE_INFO_URL,
     out_fields=_FHSZ_FIELDS,
+    class_field="FHSZ_Description",
     status="adopted",
     notes="Mapa del 29-sep-2023, adoptado el 31-ene-2024, vigente desde el 1-abr-2024.",
 )
@@ -65,6 +69,7 @@ FHSZ_LRA = ReferenceSource(
     layer_url="https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/FHSALRA25_v1_All/FeatureServer/0",
     info_url=_CALFIRE_INFO_URL,
     out_fields=_FHSZ_FIELDS,
+    class_field="FHSZ_Description",
     status="recommended",
     notes=(
         "Mapa recomendado por CAL FIRE (24-mar-2025). Cada ciudad lo adopta por "
@@ -79,6 +84,7 @@ NFHL_FLOOD_ZONES = ReferenceSource(
     layer_url="https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28",
     info_url="https://hazards.fema.gov/femaportal/wps/portal/NFHLWMS",
     out_fields=("DFIRM_ID", "VERSION_ID", "FLD_ZONE", "ZONE_SUBTY", "SFHA_TF", "STATIC_BFE"),
+    class_field="FLD_ZONE",
     status="effective",
     notes="Solo datos effective. Los datos preliminares o pendientes no sirven para seguros.",
 )
