@@ -8,19 +8,17 @@ auto-intersecciones y cualquier otra geometría inválida se rechazan con
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from functools import lru_cache
 from typing import Any
 
-import numpy as np
 import shapely
-from numpy.typing import NDArray
-from pyproj import CRS, Transformer
+from pyproj import CRS
 from pyproj.exceptions import CRSError
 from shapely.errors import GEOSException
 from shapely.geometry import MultiPolygon, Polygon, shape
 from shapely.geometry.base import BaseGeometry
 
 from site_check_core.errors import InvalidGeometryError
+from site_check_core.projection import reproject
 from site_check_core.settings import AREA_CRS, WEB_CRS
 
 SiteGeometry = Polygon | MultiPolygon
@@ -75,7 +73,7 @@ def prepare_site_geometry(geometry: BaseGeometry, source_crs: str) -> SiteGeomet
     polygon = _require_polygon(geometry)
     polygon = _repair_harmless_issues(polygon)
     _require_valid(polygon)
-    projected = _reproject(polygon, source_crs, AREA_CRS)
+    projected = reproject(polygon, source_crs, AREA_CRS)
     _require_valid(projected)
     if projected.area <= 0:
         raise InvalidGeometryError("polygon has no area")
@@ -124,22 +122,3 @@ def _repair_harmless_issues(polygon: SiteGeometry) -> SiteGeometry:
 def _require_valid(polygon: SiteGeometry) -> None:
     if not polygon.is_valid:
         raise InvalidGeometryError(shapely.is_valid_reason(polygon))
-
-
-def _reproject(polygon: SiteGeometry, source_crs: str, target_crs: str) -> SiteGeometry:
-    transformer = _transformer(source_crs, target_crs)
-
-    def project(coords: NDArray[np.float64]) -> NDArray[np.float64]:
-        x, y = transformer.transform(coords[:, 0], coords[:, 1])
-        return np.column_stack((x, y))
-
-    projected: SiteGeometry = shapely.transform(polygon, project)
-    return projected
-
-
-@lru_cache(maxsize=16)
-def _transformer(source_crs: str, target_crs: str) -> Transformer:
-    try:
-        return Transformer.from_crs(source_crs, target_crs, always_xy=True)
-    except CRSError as error:
-        raise InvalidGeometryError(f"unknown CRS '{source_crs}'") from error

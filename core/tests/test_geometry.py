@@ -41,6 +41,25 @@ def test_same_polygon_in_two_crs_gives_the_same_area() -> None:
     assert area_state_plane == pytest.approx(area_wgs84, rel=0.0001)
 
 
+def test_wgs84_input_uses_a_null_datum_shift_to_nad83() -> None:
+    # Regresión: PROJ 9.7 (QGIS 4) elegía "NAD83 to WGS 84 (54)" y PROJ 9.8 (pip)
+    # la (1), con 12 cm de diferencia. La política fija es el desplazamiento nulo.
+    point_square = box(-117.2059, 34.2563, -117.2057, 34.2565)
+
+    result = prepare_site_geometry(point_square, WEB_CRS)
+
+    assert result.centroid.x == pytest.approx(257_266.006, abs=0.01)
+    assert result.centroid.y == pytest.approx(-413_931.164, abs=0.01)
+
+
+def test_wgs84_based_projected_crs_is_accepted() -> None:
+    utm_square = box(500_000, 3_790_000, 500_400, 3_790_400)
+
+    result = prepare_site_geometry(utm_square, "EPSG:32611")
+
+    assert result.area == pytest.approx(160_000.0, rel=0.01)
+
+
 def test_self_intersection_is_rejected_with_its_location() -> None:
     site = _load("invalid_self_intersection.geojson")
 
