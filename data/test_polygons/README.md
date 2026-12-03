@@ -16,7 +16,7 @@ Every square is 400 × 400 m (16 ha) in EPSG:3310.
 
 - **NFHL covers almost the whole county** (52,051 of 52,073 km²). Most of the desert is zone D (undetermined risk), so a "no flood" polygon almost never falls outside NFHL; it lands in zone X or D instead.
 - **The `outside_all_layers` area has no data; that does not mean it has no risk.** The report must say "no data" in such cases, not "0% risk".
-- **The `border_high_very_high` square splits exactly 50/50**, which suggests a straight border segment (probably a survey section line). Confirm it visually.
+- **The `border_high_very_high` square splits exactly 50/50** because the High / Very High border is a straight north–south line through its center (confirmed visually in QGIS).
 
 ## Manual review in QGIS (Phase 0 gate)
 
