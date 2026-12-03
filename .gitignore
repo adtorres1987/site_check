@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+build/
+dist/
+
+# Datos de referencia descargados (se regeneran con scripts/fetch_reference.py)
+data/reference/*
+!data/reference/.gitkeep
+
+# GeoPackage: archivos temporales de SQLite
+*.gpkg-wal
+*.gpkg-shm
+
+# Node / Next.js
+node_modules/
+.next/
+
+# Entorno y SO
+.env
+.env.*
+.DS_Store
+.vscode/
+.idea/

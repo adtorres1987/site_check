@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "site-check"
+version = "0.0.1"
+description = "Cruza un polígono con capas públicas de riesgo (incendio, inundación) y reporta el % de área afectada."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+# Ingesta de capas de referencia (scripts/), no la usa el núcleo.
+ingest = [
+    "requests>=2.32",
+    "geopandas>=1.0",
+    "pyogrio>=0.10",
+    "shapely>=2.0",
+    "pyproj>=3.6",
+]
+dev = [
+    "site-check[ingest]",
+    "pytest>=8",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pre-commit>=3.7",
+    "types-requests",
+    "pandas-stubs",
+]
+
+[tool.setuptools.packages.find]
+where = ["core"]
+include = ["site_check_core*"]
+
+[tool.setuptools.package-data]
+site_check_core = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["core/tests", "scripts/tests"]
+pythonpath = ["scripts"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF", "PL", "T20", "BLE", "D"]
+ignore = ["D203", "D213"]
+
+[tool.ruff.lint.per-file-ignores]
+# En tests se permiten literales y no se exigen docstrings.
+"core/tests/**" = ["D", "PLR2004"]
+"scripts/tests/**" = ["D", "PLR2004"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["site_check_core", "fetch_reference", "reference_sources", "compute_expected"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+python_version = "3.12"
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = ["site_check_core.*"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["geopandas.*", "shapely.*"]
+ignore_missing_imports = true

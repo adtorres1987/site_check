@@ -1,0 +1,64 @@
+"""Excepciones de dominio de Site Check.
+
+Todas heredan de `SiteCheckError`, para que las interfaces (QGIS, servidor, web)
+puedan capturar los errores del núcleo con un solo `except` y traducirlos a su
+propio formato (mensaje en QGIS, código HTTP, etc.).
+"""
+
+
+class SiteCheckError(Exception):
+    """Base de todos los errores de dominio del núcleo."""
+
+
+class InvalidGeometryError(SiteCheckError):
+    """La geometría de entrada es inválida y no se pudo reparar.
+
+    Attributes:
+        reason: Explicación legible del problema (p. ej. la auto-intersección).
+    """
+
+    def __init__(self, reason: str) -> None:
+        """Crea el error.
+
+        Args:
+            reason: Explicación legible de por qué la geometría es inválida.
+        """
+        super().__init__(f"Invalid geometry: {reason}")
+        self.reason = reason
+
+
+class OutOfRegionError(SiteCheckError):
+    """La geometría de entrada queda fuera de la región soportada.
+
+    Attributes:
+        region_name: Nombre de la región que cubre el análisis.
+    """
+
+    def __init__(self, region_name: str) -> None:
+        """Crea el error.
+
+        Args:
+            region_name: Nombre de la región soportada (p. ej. el condado).
+        """
+        super().__init__(f"Geometry is outside the supported region: {region_name}")
+        self.region_name = region_name
+
+
+class LayerUnavailableError(SiteCheckError):
+    """Una capa de referencia no se pudo abrir o leer.
+
+    Attributes:
+        layer_id: Identificador de la capa en el manifiesto.
+        cause: Descripción de la causa (archivo ausente, error de lectura...).
+    """
+
+    def __init__(self, layer_id: str, cause: str) -> None:
+        """Crea el error.
+
+        Args:
+            layer_id: Identificador de la capa en el manifiesto.
+            cause: Descripción de la causa del fallo.
+        """
+        super().__init__(f"Reference layer '{layer_id}' is unavailable: {cause}")
+        self.layer_id = layer_id
+        self.cause = cause

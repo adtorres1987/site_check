@@ -1,0 +1,52 @@
+"""Configuración central de Site Check.
+
+Los valores fijos del dominio (CRS, región) son constantes con nombre. Las rutas
+se pueden sobrescribir con variables de entorno para que cada interfaz (QGIS,
+Docker, CI) apunte a sus propios datos sin tocar el código.
+"""
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+AREA_CRS = "EPSG:3310"
+"""CRS para calcular áreas: California Albers (metros, igual área)."""
+
+WEB_CRS = "EPSG:4326"
+"""CRS de entrada y salida para la web (WGS 84)."""
+
+REFERENCE_DATA_DIR_ENV = "SITE_CHECK_REFERENCE_DIR"
+"""Variable de entorno que sobrescribe la carpeta de capas de referencia."""
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+@dataclass(frozen=True)
+class Region:
+    """Región que cubre el análisis.
+
+    Attributes:
+        name: Nombre legible, usado en reportes y mensajes de error.
+        state_fips: Código FIPS del estado.
+        county_geoid: GEOID del condado según el Census (estado + condado).
+    """
+
+    name: str
+    state_fips: str
+    county_geoid: str
+
+
+REGION = Region(name="San Bernardino County, CA", state_fips="06", county_geoid="06071")
+
+
+def reference_data_dir() -> Path:
+    """Devuelve la carpeta donde viven los GeoPackage de referencia.
+
+    Returns:
+        La ruta de `SITE_CHECK_REFERENCE_DIR` si está definida; si no,
+        `data/reference/` dentro del repositorio.
+    """
+    override = os.environ.get(REFERENCE_DATA_DIR_ENV)
+    if override:
+        return Path(override)
+    return _REPO_ROOT / "data" / "reference"
