@@ -1,0 +1,125 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from shapely.geometry import LineString, MultiPolygon, Polygon, box
+
+from site_check_core.errors import InvalidGeometryError
+from site_check_core.geometry import SiteInput, parse_geojson, prepare_site_geometry
+from site_check_core.settings import AREA_CRS, WEB_CRS
+
+TEST_POLYGONS = Path(__file__).resolve().parents[2] / "data" / "test_polygons"
+
+
+def _load(name: str) -> SiteInput:
+    return parse_geojson(json.loads((TEST_POLYGONS / name).read_text(encoding="utf-8")))
+
+
+def test_valid_polygon_in_area_crs_keeps_its_area() -> None:
+    result = prepare_site_geometry(box(0, 0, 100, 200), AREA_CRS)
+
+    assert result.area == pytest.approx(20_000.0)
+
+
+def test_polygon_is_reprojected_to_area_crs() -> None:
+    site = _load("inside_very_high.geojson")
+
+    result = prepare_site_geometry(site.geometry, site.crs)
+
+    assert result.area == pytest.approx(160_000.0, rel=0.001)
+    assert result.bounds[0] > 200_000
+
+
+def test_same_polygon_in_two_crs_gives_the_same_area() -> None:
+    wgs84 = _load("inside_very_high.geojson")
+    state_plane = _load("inside_very_high_epsg2229.geojson")
+
+    area_wgs84 = prepare_site_geometry(wgs84.geometry, wgs84.crs).area
+    area_state_plane = prepare_site_geometry(state_plane.geometry, state_plane.crs).area
+
+    assert area_state_plane == pytest.approx(area_wgs84, rel=0.0001)
+
+
+def test_self_intersection_is_rejected_with_its_location() -> None:
+    site = _load("invalid_self_intersection.geojson")
+
+    with pytest.raises(InvalidGeometryError, match="Self-intersection"):
+        prepare_site_geometry(site.geometry, site.crs)
+
+
+def test_repeated_points_are_repaired() -> None:
+    polygon = Polygon([(0, 0), (10, 0), (10, 0), (10, 10), (0, 10), (0, 0)])
+
+    result = prepare_site_geometry(polygon, AREA_CRS)
+
+    assert isinstance(result, Polygon)
+    assert len(result.exterior.coords) == 5
+
+
+def test_clockwise_ring_is_accepted() -> None:
+    clockwise = Polygon([(0, 0), (0, 10), (10, 10), (10, 0), (0, 0)])
+
+    result = prepare_site_geometry(clockwise, AREA_CRS)
+
+    assert isinstance(result, Polygon)
+    assert result.exterior.is_ccw
+    assert result.area == pytest.approx(100.0)
+
+
+def test_multipolygon_is_accepted() -> None:
+    parts = MultiPolygon([box(0, 0, 1, 1), box(5, 5, 6, 6)])
+
+    assert prepare_site_geometry(parts, AREA_CRS).area == pytest.approx(2.0)
+
+
+def test_empty_geometry_is_rejected() -> None:
+    with pytest.raises(InvalidGeometryError, match="empty"):
+        prepare_site_geometry(Polygon(), AREA_CRS)
+
+
+def test_non_polygon_is_rejected() -> None:
+    with pytest.raises(InvalidGeometryError, match="LineString"):
+        prepare_site_geometry(LineString([(0, 0), (1, 1)]), AREA_CRS)
+
+
+def test_unknown_crs_is_rejected() -> None:
+    with pytest.raises(InvalidGeometryError, match="EPSG:999999"):
+        prepare_site_geometry(box(0, 0, 1, 1), "EPSG:999999")
+
+
+def _feature(geometry: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "Feature", "properties": {}, "geometry": geometry}
+
+
+SQUARE = {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]}
+
+
+def test_parse_geojson_defaults_to_wgs84() -> None:
+    site = parse_geojson({"type": "FeatureCollection", "features": [_feature(SQUARE)]})
+
+    assert site.crs == WEB_CRS
+    assert site.geometry.area == pytest.approx(1.0)
+
+
+def test_parse_geojson_reads_legacy_crs_member() -> None:
+    site = _load("inside_very_high_epsg2229.geojson")
+
+    assert site.crs == "EPSG:2229"
+
+
+def test_parse_geojson_accepts_a_feature_or_a_bare_geometry() -> None:
+    assert parse_geojson(_feature(SQUARE)).geometry.area == pytest.approx(1.0)
+    assert parse_geojson(SQUARE).geometry.area == pytest.approx(1.0)
+
+
+def test_parse_geojson_rejects_several_features() -> None:
+    collection = {"type": "FeatureCollection", "features": [_feature(SQUARE), _feature(SQUARE)]}
+
+    with pytest.raises(InvalidGeometryError, match="exactly one"):
+        parse_geojson(collection)
+
+
+def test_parse_geojson_rejects_garbage() -> None:
+    with pytest.raises(InvalidGeometryError, match="GeoJSON"):
+        parse_geojson({"type": "Polygon", "coordinates": "nope"})
