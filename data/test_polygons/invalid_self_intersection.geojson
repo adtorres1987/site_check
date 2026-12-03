@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "invalid_self_intersection"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -117.2078208,
+              34.254429
+            ],
+            [
+              -117.2038208,
+              34.258429
+            ],
+            [
+              -117.2038208,
+              34.254429
+            ],
+            [
+              -117.2078208,
+              34.258429
+            ],
+            [
+              -117.2078208,
+              34.254429
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

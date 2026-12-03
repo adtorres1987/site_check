@@ -1,0 +1,7 @@
+{
+"type": "FeatureCollection",
+"name": "border_high_very_high",
+"features": [
+{ "type": "Feature", "properties": { "name": "border_high_very_high" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ -117.3944738, 34.3778133 ], [ -117.3901249, 34.3777141 ], [ -117.3900052, 34.3813175 ], [ -117.3943542, 34.3814166 ], [ -117.3944738, 34.3778133 ] ] ] } }
+]
+}

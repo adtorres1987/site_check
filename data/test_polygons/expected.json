@@ -1,0 +1,61 @@
+{
+  "inside_very_high.geojson": {
+    "description": "Totalmente dentro de una zona Very High (SRA).",
+    "area_m2": 160003.71,
+    "tolerance_pct": 1.0,
+    "layers": {
+      "fhsz_sra": {
+        "Very High": 100.0
+      },
+      "fhsz_lra": {},
+      "nfhl_flood_zones": {
+        "D": 72.47,
+        "X": 27.53
+      }
+    }
+  },
+  "outside_all_layers.geojson": {
+    "description": "Fuera de todas las capas de riesgo.",
+    "area_m2": 159999.43,
+    "tolerance_pct": 1.0,
+    "layers": {
+      "fhsz_sra": {},
+      "fhsz_lra": {},
+      "nfhl_flood_zones": {}
+    }
+  },
+  "border_high_very_high.geojson": {
+    "description": "Cruza el borde High / Very High (aprox. 50/50).",
+    "area_m2": 160000.21,
+    "tolerance_pct": 1.0,
+    "layers": {
+      "fhsz_sra": {
+        "High": 50.0,
+        "Very High": 50.0
+      },
+      "fhsz_lra": {},
+      "nfhl_flood_zones": {
+        "D": 100.0
+      }
+    }
+  },
+  "inside_very_high_epsg2229.geojson": {
+    "description": "El mismo polígono que inside_very_high, en EPSG:2229 (State Plane V, pies).",
+    "area_m2": 160000.73,
+    "tolerance_pct": 1.0,
+    "layers": {
+      "fhsz_sra": {
+        "Very High": 100.0
+      },
+      "fhsz_lra": {},
+      "nfhl_flood_zones": {
+        "D": 72.47,
+        "X": 27.53
+      }
+    }
+  },
+  "invalid_self_intersection.geojson": {
+    "description": "Moño (bowtie) con auto-intersección: debe dar un error controlado.",
+    "expected_error": "InvalidGeometryError"
+  }
+}

@@ -1,0 +1,7 @@
+{
+"type": "FeatureCollection",
+"name": "outside_all_layers",
+"features": [
+{ "type": "Feature", "properties": { "name": "outside_all_layers" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ -115.7109802, 35.7968686 ], [ -115.7065541, 35.7967057 ], [ -115.7063536, 35.8003025 ], [ -115.7107798, 35.8004655 ], [ -115.7109802, 35.7968686 ] ] ] } }
+]
+}

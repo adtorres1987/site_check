@@ -1,0 +1,7 @@
+{
+"type": "FeatureCollection",
+"name": "inside_very_high",
+"features": [
+{ "type": "Feature", "properties": { "name": "inside_very_high" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ -117.2080557, 34.2546803 ], [ -117.2037138, 34.2545741 ], [ -117.2035857, 34.2581777 ], [ -117.2079278, 34.2582839 ], [ -117.2080557, 34.2546803 ] ] ] } }
+]
+}

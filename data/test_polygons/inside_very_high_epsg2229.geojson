@@ -1,0 +1,9 @@
+{
+"type": "FeatureCollection",
+"name": "inside_very_high_epsg2229",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:EPSG::2229" } },
+"xy_coordinate_resolution": 0.01,
+"features": [
+{ "type": "Feature", "properties": { "name": "inside_very_high_epsg2229" }, "geometry": { "type": "Polygon", "coordinates": [ [ [ 6802285.62, 1915979.53 ], [ 6802313.94, 1917291.2 ], [ 6801001.65, 1917319.49 ], [ 6800973.34, 1916007.82 ], [ 6802285.62, 1915979.53 ] ] ] } }
+]
+}
