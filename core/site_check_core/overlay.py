@@ -1,0 +1,147 @@
+"""Cruce del terreno con las capas de riesgo y % de área afectada.
+
+Todas las áreas se miden en `AREA_CRS` (EPSG:3310, igual área, metros).
+"""
+
+from collections import defaultdict
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+import shapely
+from shapely.geometry.base import BaseGeometry
+
+from site_check_core.errors import OutOfRegionError
+from site_check_core.geometry import SiteGeometry, SiteInput, prepare_site_geometry
+from site_check_core.layers import LayerInfo, LayerRegistry
+from site_check_core.settings import REGION_OUTSIDE_TOLERANCE_PCT
+from site_check_core.sources import HazardZone, ReferenceLayerSource
+
+FULL_PCT = 100.0
+
+
+@dataclass(frozen=True)
+class ClassShare:
+    """Parte del terreno que cae en una clase de riesgo.
+
+    Attributes:
+        hazard_class: Clase (p. ej. "Very High" o "AE").
+        area_m2: Área afectada en metros cuadrados.
+        pct: Porcentaje del área del terreno.
+    """
+
+    hazard_class: str
+    area_m2: float
+    pct: float
+
+
+@dataclass(frozen=True)
+class LayerResult:
+    """Resultado del terreno contra una capa.
+
+    Attributes:
+        layer: Metadatos de la capa (fuente, fecha, estado legal).
+        shares: Clases presentes, de mayor a menor porcentaje.
+        covered_pct: % del terreno cubierto por alguna zona de la capa.
+    """
+
+    layer: LayerInfo
+    shares: tuple[ClassShare, ...]
+    covered_pct: float
+
+    @property
+    def no_data_pct(self) -> float:
+        """% del terreno sin datos en esta capa (no significa "sin riesgo")."""
+        return max(0.0, FULL_PCT - self.covered_pct)
+
+
+@dataclass(frozen=True)
+class SiteCheckResult:
+    """Resultado completo del análisis de un terreno.
+
+    Attributes:
+        site_geometry: Terreno validado, en `AREA_CRS`.
+        site_area_m2: Área del terreno en metros cuadrados.
+        region_name: Región analizada.
+        layers: Un resultado por capa de riesgo, en el orden del manifiesto.
+    """
+
+    site_geometry: SiteGeometry
+    site_area_m2: float
+    region_name: str
+    layers: tuple[LayerResult, ...]
+
+
+def analyze_site(
+    site: SiteInput, source: ReferenceLayerSource, registry: LayerRegistry
+) -> SiteCheckResult:
+    """Valida el terreno y lo cruza con cada capa de riesgo del registro.
+
+    Raises:
+        InvalidGeometryError: Si el polígono es inválido.
+        OutOfRegionError: Si el terreno queda fuera de la región.
+        LayerUnavailableError: Si una capa no se puede leer.
+    """
+    geometry = prepare_site_geometry(site.geometry, site.crs)
+    check_in_region(geometry, source.region_boundary(), registry.region_name)
+    layers = tuple(
+        _analyze_layer(geometry, layer, source.zones_intersecting(layer, geometry))
+        for layer in registry.hazard_layers()
+    )
+    return SiteCheckResult(
+        site_geometry=geometry,
+        site_area_m2=geometry.area,
+        region_name=registry.region_name,
+        layers=layers,
+    )
+
+
+def check_in_region(site: BaseGeometry, region: BaseGeometry, region_name: str) -> None:
+    """Comprueba que el terreno esté dentro de la región, con tolerancia.
+
+    Raises:
+        OutOfRegionError: Si más de `REGION_OUTSIDE_TOLERANCE_PCT` queda fuera.
+    """
+    outside_pct = FULL_PCT * site.difference(region).area / site.area
+    if outside_pct > REGION_OUTSIDE_TOLERANCE_PCT:
+        raise OutOfRegionError(region_name)
+
+
+def calculate_affected_area_pct(
+    site: BaseGeometry, zones: Sequence[HazardZone]
+) -> tuple[ClassShare, ...]:
+    """Calcula el área y el % del terreno que cae en cada clase.
+
+    Las zonas de una misma clase se unen antes de medir, para no contar dos
+    veces las que se solapan.
+
+    Args:
+        site: Terreno en un CRS métrico de igual área.
+        zones: Zonas de una capa, en el mismo CRS.
+
+    Returns:
+        Una entrada por clase con área > 0, de mayor a menor porcentaje.
+    """
+    pieces_by_class: dict[str, list[BaseGeometry]] = defaultdict(list)
+    for zone in zones:
+        pieces_by_class[zone.hazard_class].append(zone.geometry.intersection(site))
+    shares = [
+        _class_share(hazard_class, pieces, site.area)
+        for hazard_class, pieces in pieces_by_class.items()
+    ]
+    return tuple(sorted((share for share in shares if share.area_m2 > 0), key=lambda s: -s.pct))
+
+
+def _class_share(hazard_class: str, pieces: list[BaseGeometry], site_area: float) -> ClassShare:
+    area = shapely.union_all(pieces).area
+    return ClassShare(hazard_class=hazard_class, area_m2=area, pct=FULL_PCT * area / site_area)
+
+
+def _analyze_layer(
+    site: BaseGeometry, layer: LayerInfo, zones: Sequence[HazardZone]
+) -> LayerResult:
+    covered = shapely.union_all([zone.geometry.intersection(site) for zone in zones]).area
+    return LayerResult(
+        layer=layer,
+        shares=calculate_affected_area_pct(site, zones),
+        covered_pct=FULL_PCT * covered / site.area,
+    )

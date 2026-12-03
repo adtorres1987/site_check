@@ -15,6 +15,12 @@ AREA_CRS = "EPSG:3310"
 WEB_CRS = "EPSG:4326"
 """CRS de entrada y salida para la web (WGS 84)."""
 
+AREA_TOLERANCE_PCT = 1.0
+"""Diferencia máxima aceptada (puntos porcentuales) contra un cálculo de referencia."""
+
+REGION_OUTSIDE_TOLERANCE_PCT = 1.0
+"""% máximo del terreno que puede quedar fuera de la región (diferencias de digitalización)."""
+
 REFERENCE_DATA_DIR_ENV = "SITE_CHECK_REFERENCE_DIR"
 """Variable de entorno que sobrescribe la carpeta de capas de referencia."""
 

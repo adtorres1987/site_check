@@ -1,0 +1,149 @@
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+from shapely.geometry import box
+from shapely.geometry.base import BaseGeometry
+
+from site_check_core.errors import InvalidGeometryError, OutOfRegionError
+from site_check_core.geometry import SiteInput
+from site_check_core.layers import REGION_LAYER_ID, LayerInfo, LayerRegistry
+from site_check_core.overlay import analyze_site, calculate_affected_area_pct
+from site_check_core.settings import AREA_CRS
+from site_check_core.sources import HazardZone
+
+
+def _zone(hazard_class: str, geometry: BaseGeometry) -> HazardZone:
+    return HazardZone(hazard_class=hazard_class, geometry=geometry)
+
+
+def _shares(site: BaseGeometry, zones: list[HazardZone]) -> dict[str, float]:
+    return {share.hazard_class: share.pct for share in calculate_affected_area_pct(site, zones)}
+
+
+def test_site_fully_inside_one_class_is_100_pct() -> None:
+    assert _shares(box(2, 2, 4, 4), [_zone("Very High", box(0, 0, 10, 10))]) == {
+        "Very High": pytest.approx(100.0)
+    }
+
+
+def test_site_split_between_two_classes() -> None:
+    zones = [_zone("High", box(0, 0, 5, 10)), _zone("Very High", box(5, 0, 10, 10))]
+
+    assert _shares(box(2, 0, 8, 10), zones) == {
+        "High": pytest.approx(50.0),
+        "Very High": pytest.approx(50.0),
+    }
+
+
+def test_overlapping_zones_of_one_class_are_not_double_counted() -> None:
+    zones = [_zone("AE", box(0, 0, 6, 10)), _zone("AE", box(4, 0, 10, 10))]
+
+    assert _shares(box(0, 0, 10, 10), zones) == {"AE": pytest.approx(100.0)}
+
+
+def test_shares_report_area_in_square_meters() -> None:
+    (share,) = calculate_affected_area_pct(box(0, 0, 10, 10), [_zone("X", box(0, 0, 5, 10))])
+
+    assert share.area_m2 == pytest.approx(50.0)
+
+
+def test_shares_are_sorted_by_percentage_descending() -> None:
+    zones = [_zone("Low", box(0, 0, 2, 10)), _zone("High", box(2, 0, 10, 10))]
+
+    classes = [
+        share.hazard_class for share in calculate_affected_area_pct(box(0, 0, 10, 10), zones)
+    ]
+
+    assert classes == ["High", "Low"]
+
+
+def test_no_zones_returns_no_shares() -> None:
+    assert calculate_affected_area_pct(box(0, 0, 1, 1), []) == ()
+
+
+def _layer(layer_id: str) -> LayerInfo:
+    return LayerInfo(
+        layer_id=layer_id,
+        title=layer_id,
+        publisher="Test",
+        source_url="https://example.org",
+        info_url="https://example.org",
+        status="effective",
+        notes="",
+        class_field="CLASS",
+        path=Path(f"{layer_id}.gpkg"),
+        layer_name=layer_id,
+        crs=AREA_CRS,
+        feature_count=0,
+        downloaded_at=datetime(2026, 12, 2, tzinfo=UTC),
+    )
+
+
+REGISTRY = LayerRegistry(
+    region_name="Test County",
+    layers=(_layer(REGION_LAYER_ID), _layer("fire"), _layer("flood")),
+)
+
+
+@dataclass
+class FakeSource:
+    region: BaseGeometry = field(default_factory=lambda: box(0, 0, 1000, 1000))
+    zones: dict[str, list[HazardZone]] = field(default_factory=dict)
+
+    def region_boundary(self) -> BaseGeometry:
+        return self.region
+
+    def zones_intersecting(self, layer: LayerInfo, area: BaseGeometry) -> list[HazardZone]:
+        return [
+            zone for zone in self.zones.get(layer.layer_id, []) if zone.geometry.intersects(area)
+        ]
+
+
+def _site(geometry: BaseGeometry) -> SiteInput:
+    return SiteInput(geometry=geometry, crs=AREA_CRS)
+
+
+def test_analyze_site_reports_every_hazard_layer_in_order() -> None:
+    source = FakeSource(zones={"fire": [_zone("Very High", box(0, 0, 100, 100))]})
+
+    result = analyze_site(_site(box(10, 10, 20, 20)), source, REGISTRY)
+
+    assert result.region_name == "Test County"
+    assert result.site_area_m2 == pytest.approx(100.0)
+    assert [layer.layer.layer_id for layer in result.layers] == ["fire", "flood"]
+    assert result.layers[0].shares[0].pct == pytest.approx(100.0)
+    assert result.layers[1].shares == ()
+
+
+def test_analyze_site_reports_the_share_without_data() -> None:
+    source = FakeSource(zones={"flood": [_zone("X", box(0, 0, 15, 100))]})
+
+    flood = analyze_site(_site(box(10, 10, 20, 20)), source, REGISTRY).layers[1]
+
+    assert flood.covered_pct == pytest.approx(50.0)
+    assert flood.no_data_pct == pytest.approx(50.0)
+
+
+def test_site_outside_the_region_raises() -> None:
+    with pytest.raises(OutOfRegionError, match="Test County"):
+        analyze_site(_site(box(2000, 2000, 2010, 2010)), FakeSource(), REGISTRY)
+
+
+def test_site_partly_outside_the_region_beyond_tolerance_raises() -> None:
+    with pytest.raises(OutOfRegionError):
+        analyze_site(_site(box(990, 10, 1010, 20)), FakeSource(), REGISTRY)
+
+
+def test_site_within_tolerance_of_the_region_edge_is_accepted() -> None:
+    result = analyze_site(_site(box(0, 10, 1000.5, 20)), FakeSource(), REGISTRY)
+
+    assert result.site_area_m2 == pytest.approx(10_005.0)
+
+
+def test_invalid_site_raises_before_reading_layers() -> None:
+    ring_line = box(0, 0, 1, 1).boundary
+
+    with pytest.raises(InvalidGeometryError):
+        analyze_site(_site(ring_line), FakeSource(), REGISTRY)
