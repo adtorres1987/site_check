@@ -30,6 +30,7 @@ dev = [
     "types-requests",
     "pandas-stubs",
     "types-shapely",
+    "pypdf>=5",
 ]
 
 [tool.setuptools.packages.find]
