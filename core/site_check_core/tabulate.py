@@ -13,6 +13,7 @@ NO_DATA_CLASS = "No data"
 """Clase para la parte del terreno sin datos en una capa (no significa "sin riesgo")."""
 
 _MIN_REPORTED_PCT = 1e-6
+"""Por debajo de este % se considera ruido de punto flotante y no se reporta "No data"."""
 
 
 @dataclass(frozen=True)
@@ -35,9 +36,14 @@ def result_rows(result: SiteCheckResult) -> tuple[ResultRow, ...]:
     return tuple(row for layer in result.layers for row in _layer_rows(layer, result.site_area_m2))
 
 
+def has_no_data(layer: LayerResult) -> bool:
+    """Indica si una parte apreciable del terreno queda sin datos en la capa."""
+    return layer.no_data_pct > _MIN_REPORTED_PCT
+
+
 def _layer_rows(layer: LayerResult, site_area_m2: float) -> list[ResultRow]:
     rows = [_row(layer, share.hazard_class, share.area_m2, share.pct) for share in layer.shares]
-    if layer.no_data_pct > _MIN_REPORTED_PCT:
+    if has_no_data(layer):
         no_data_area = site_area_m2 * layer.no_data_pct / 100
         rows.append(_row(layer, NO_DATA_CLASS, no_data_area, layer.no_data_pct))
     return rows
