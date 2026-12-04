@@ -10,7 +10,7 @@ from pypdf import PdfReader
 from site_check_core.geometry import parse_geojson
 from site_check_core.layers import load_manifest
 from site_check_core.overlay import SiteCheckResult, analyze_site
-from site_check_core.report import NO_DATA_NOTICE, build_report
+from site_check_core.report import NO_DATA_NOTICE, SiteReport, build_report, build_reports
 from site_check_core.sources import GeoPackageLayerSource
 
 TEST_POLYGONS = Path(__file__).resolve().parents[2] / "data" / "test_polygons"
@@ -93,3 +93,23 @@ def test_long_reports_continue_on_new_pages() -> None:
     pdf = build_report(many_layers, "Parcel", GENERATED_AT)
 
     assert len(PdfReader(io.BytesIO(pdf)).pages) > 1
+
+
+def test_combined_report_starts_each_site_on_a_new_page() -> None:
+    sites = [
+        SiteReport("Parcel A", _result("inside_very_high.geojson")),
+        SiteReport("Parcel B", _result("border_high_very_high.geojson")),
+    ]
+
+    reader = PdfReader(io.BytesIO(build_reports(sites, GENERATED_AT)))
+    pages = [page.extract_text() for page in reader.pages]
+    first_b = next(index for index, text in enumerate(pages) if "Parcel B" in text)
+
+    assert "Parcel A" in pages[0]
+    assert first_b > 0
+    assert not any("Parcel A" in text for text in pages[first_b:])
+
+
+def test_combined_report_needs_at_least_one_site() -> None:
+    with pytest.raises(ValueError, match="at least one site"):
+        build_reports([], GENERATED_AT)

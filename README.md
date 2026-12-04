@@ -37,7 +37,7 @@ Requires QGIS 4.0 or newer. Build the installable zip, which bundles a copy of t
 python scripts/package_plugin.py             # writes dist/site_check-<version>.zip
 ```
 
-In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Then run **Processing Toolbox → Site Check → Site check (hazard overlay)**. Point *Reference data folder* at the folder with `manifest.json` (or set `SITE_CHECK_REFERENCE_DIR`). The algorithm writes a results table and a zones layer and, if you pick a folder, one PDF report per parcel. It uses shapely, pyproj and pyogrio from the Python that ships with QGIS.
+In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Then run **Processing Toolbox → Site Check → Site check (hazard overlay)**. Point *Reference data folder* at the folder with `manifest.json` (or set `SITE_CHECK_REFERENCE_DIR`); the plugin remembers it. The algorithm writes a results table and a zones layer. If you choose a PDF file, it also writes one report with a section per parcel, titled with the *Parcel name field* (for example the APN). Tick *Selected features only* to report on just a few parcels. It uses shapely, pyproj and pyogrio from the Python that ships with QGIS.
 
 ## Quality checks
 

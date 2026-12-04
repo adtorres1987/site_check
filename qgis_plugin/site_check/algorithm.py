@@ -11,6 +11,7 @@ from typing import Any
 
 import shapely
 from qgis.core import (
+    NULL,
     Qgis,
     QgsCoordinateReferenceSystem,
     QgsFeature,
@@ -24,8 +25,9 @@ from qgis.core import (
     QgsProcessingFeedback,
     QgsProcessingParameterFeatureSink,
     QgsProcessingParameterFeatureSource,
+    QgsProcessingParameterField,
     QgsProcessingParameterFile,
-    QgsProcessingParameterFolderDestination,
+    QgsProcessingParameterFileDestination,
     QgsSettings,
 )
 from qgis.PyQt.QtCore import QMetaType
@@ -36,7 +38,7 @@ from site_check_core.errors import SiteCheckError
 from site_check_core.geometry import SiteInput
 from site_check_core.layers import LayerRegistry, load_manifest
 from site_check_core.overlay import SiteCheckResult, analyze_site
-from site_check_core.report import build_report
+from site_check_core.report import SiteReport, build_reports
 from site_check_core.settings import AREA_CRS, REFERENCE_DATA_DIR_ENV
 from site_check_core.sources import GeoPackageLayerSource
 from site_check_core.tabulate import result_rows
@@ -45,8 +47,9 @@ INPUT = "INPUT"
 REFERENCE_DIR = "REFERENCE_DIR"
 OUTPUT_TABLE = "OUTPUT_TABLE"
 OUTPUT_ZONES = "OUTPUT_ZONES"
-OUTPUT_REPORTS = "OUTPUT_REPORTS"
-REPORT_FILE_NAME = "site_check_{fid}.pdf"
+NAME_FIELD = "NAME_FIELD"
+OUTPUT_REPORT = "OUTPUT_REPORT"
+DEFAULT_SITE_NAME = "Parcel {fid}"
 MANIFEST_FILE_NAME = "manifest.json"
 FULL_PROGRESS = 100.0
 REFERENCE_DIR_SETTING = "SiteCheck/referenceDir"
@@ -95,7 +98,7 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
             "source and date of every dataset. Areas are measured in EPSG:3310. "
             "'No data' means the layer does not cover that part of the parcel; it does not "
             "mean there is no risk. Self-intersecting polygons are rejected. Optionally writes "
-            "one PDF report per parcel to a folder."
+            "one PDF with a section per parcel, named after the chosen field."
         )
 
     def createInstance(self) -> "SiteCheckAlgorithm":  # noqa: N802 (nombre exigido por QGIS)
@@ -117,12 +120,21 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
                 defaultValue=_default_reference_dir(),
             )
         )
+        self.addParameter(
+            QgsProcessingParameterField(
+                NAME_FIELD,
+                "Parcel name field (used in the PDF)",
+                parentLayerParameterName=INPUT,
+                optional=True,
+            )
+        )
         self.addParameter(QgsProcessingParameterFeatureSink(OUTPUT_TABLE, "Site check table"))
         self.addParameter(QgsProcessingParameterFeatureSink(OUTPUT_ZONES, "Site check zones"))
         self.addParameter(
-            QgsProcessingParameterFolderDestination(
-                OUTPUT_REPORTS,
-                "Folder for PDF reports (one per parcel)",
+            QgsProcessingParameterFileDestination(
+                OUTPUT_REPORT,
+                "PDF report (one section per parcel)",
+                fileFilter="PDF files (*.pdf)",
                 optional=True,
                 createByDefault=False,
             )
@@ -141,7 +153,9 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
         registry = _load_registry(self.parameterAsFile(parameters, REFERENCE_DIR, context))
         table, table_id = self._sink(parameters, context, OUTPUT_TABLE, TABLE_FIELDS, None)
         zones, zones_id = self._sink(parameters, context, OUTPUT_ZONES, ZONE_FIELDS, AREA_CRS)
-        report_dir = self.parameterAsString(parameters, OUTPUT_REPORTS, context)
+        name_field = self.parameterAsString(parameters, NAME_FIELD, context)
+        report_path = self.parameterAsFileOutput(parameters, OUTPUT_REPORT, context)
+        reports: list[SiteReport] = []
         crs = _crs_identifier(source.sourceCrs())
         layers = GeoPackageLayerSource(registry)
         total = source.featureCount() or 1
@@ -151,10 +165,12 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
             result = _analyze_feature(feature, crs, layers, registry)
             _write_table(table, feature.id(), result)
             _write_zones(zones, feature.id(), result)
-            if report_dir:
-                _write_report(Path(report_dir), feature.id(), result)
+            if report_path:
+                reports.append(SiteReport(_site_name(feature, name_field), result))
             feedback.setProgress(FULL_PROGRESS * (index + 1) / total)
-        return {OUTPUT_TABLE: table_id, OUTPUT_ZONES: zones_id, OUTPUT_REPORTS: report_dir}
+        if reports:
+            _write_report(Path(report_path), reports)
+        return {OUTPUT_TABLE: table_id, OUTPUT_ZONES: zones_id, OUTPUT_REPORT: report_path}
 
     def _sink(
         self,
@@ -255,7 +271,13 @@ def _write_zones(sink: QgsFeatureSink, input_fid: int, result: SiteCheckResult) 
             sink.addFeature(feature, QgsFeatureSink.Flag.FastInsert)
 
 
-def _write_report(folder: Path, input_fid: int, result: SiteCheckResult) -> None:
-    folder.mkdir(parents=True, exist_ok=True)
-    pdf = build_report(result, f"Parcel {input_fid}", datetime.now(UTC))
-    (folder / REPORT_FILE_NAME.format(fid=input_fid)).write_bytes(pdf)
+def _site_name(feature: QgsFeature, name_field: str) -> str:
+    value = feature[name_field] if name_field else None
+    if value is None or value == NULL or str(value).strip() == "":
+        return DEFAULT_SITE_NAME.format(fid=feature.id())
+    return str(value)
+
+
+def _write_report(path: Path, reports: list[SiteReport]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(build_reports(reports, datetime.now(UTC)))

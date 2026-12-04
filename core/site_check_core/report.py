@@ -57,6 +57,14 @@ CLASS_COLORS: dict[str, Color] = {
 FALLBACK_COLORS: tuple[Color, ...] = ((0.45, 0.65, 0.45), (0.60, 0.45, 0.70), (0.85, 0.65, 0.50))
 
 
+@dataclass(frozen=True)
+class SiteReport:
+    """Un terreno dentro de un reporte: su nombre y su resultado."""
+
+    site_name: str
+    result: SiteCheckResult
+
+
 def build_report(result: SiteCheckResult, site_name: str, generated_at: datetime) -> bytes:
     """Genera el PDF del análisis de un terreno.
 
@@ -68,13 +76,39 @@ def build_report(result: SiteCheckResult, site_name: str, generated_at: datetime
     Returns:
         El PDF como bytes.
     """
+    return build_reports([SiteReport(site_name, result)], generated_at)
+
+
+def build_reports(sites: Sequence[SiteReport], generated_at: datetime) -> bytes:
+    """Genera un solo PDF con varios terrenos; cada uno empieza en una página nueva.
+
+    Args:
+        sites: Terrenos a incluir, en orden.
+        generated_at: Fecha y hora de generación (se muestra en UTC si trae zona).
+
+    Returns:
+        El PDF como bytes.
+
+    Raises:
+        ValueError: Si `sites` está vacío.
+    """
+    if not sites:
+        raise ValueError("A report needs at least one site.")
     flow = _Flow(PdfDocument())
-    _write_header(flow, result, site_name, generated_at)
+    for index, site in enumerate(sites):
+        if index:
+            flow.new_page()
+        _write_site(flow, site, generated_at)
+    return flow.document.to_bytes()
+
+
+def _write_site(flow: "_Flow", site: SiteReport, generated_at: datetime) -> None:
+    result = site.result
+    _write_header(flow, result, site.site_name, generated_at)
     _write_maps(flow, result)
     _write_table(flow, result_rows(result))
     _write_sources(flow, result.layers)
     _write_notices(flow, result.layers)
-    return flow.document.to_bytes()
 
 
 class _Flow:
@@ -89,11 +123,15 @@ class _Flow:
     def page(self) -> PdfPage:
         return self.document.current_page
 
+    def new_page(self) -> None:
+        """Pasa a una página nueva y pone el cursor arriba."""
+        self.document.new_page()
+        self.y = self.document.page_size[1] - MARGIN
+
     def reserve(self, height: float) -> float:
         """Asegura `height` puntos libres y devuelve la y superior disponible."""
         if self.y - height < MARGIN:
-            self.document.new_page()
-            self.y = self.document.page_size[1] - MARGIN
+            self.new_page()
         top = self.y
         self.y -= height
         return top
