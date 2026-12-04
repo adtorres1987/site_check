@@ -1,0 +1,228 @@
+"""Algoritmo de Processing "Site check": adapta QGIS a `site_check_core`.
+
+Aquí solo se traduce entre objetos de QGIS y del núcleo. El cálculo, la
+validación y los errores viven en `site_check_core`.
+"""
+
+import os
+from pathlib import Path
+from typing import Any
+
+import shapely
+from qgis.core import (
+    Qgis,
+    QgsCoordinateReferenceSystem,
+    QgsFeature,
+    QgsFeatureSink,
+    QgsField,
+    QgsFields,
+    QgsGeometry,
+    QgsProcessingAlgorithm,
+    QgsProcessingContext,
+    QgsProcessingException,
+    QgsProcessingFeedback,
+    QgsProcessingParameterFeatureSink,
+    QgsProcessingParameterFeatureSource,
+    QgsProcessingParameterFile,
+)
+from qgis.PyQt.QtCore import QMetaType
+from shapely import wkb
+from shapely.geometry.base import BaseGeometry
+
+from site_check_core.errors import SiteCheckError
+from site_check_core.geometry import SiteInput
+from site_check_core.layers import LayerRegistry, load_manifest
+from site_check_core.overlay import SiteCheckResult, analyze_site
+from site_check_core.settings import AREA_CRS, REFERENCE_DATA_DIR_ENV
+from site_check_core.sources import GeoPackageLayerSource
+from site_check_core.tabulate import result_rows
+
+INPUT = "INPUT"
+REFERENCE_DIR = "REFERENCE_DIR"
+OUTPUT_TABLE = "OUTPUT_TABLE"
+OUTPUT_ZONES = "OUTPUT_ZONES"
+MANIFEST_FILE_NAME = "manifest.json"
+FULL_PROGRESS = 100.0
+
+_TEXT = QMetaType.Type.QString
+_REAL = QMetaType.Type.Double
+_INTEGER = QMetaType.Type.LongLong
+TABLE_FIELDS = (
+    ("input_fid", _INTEGER),
+    ("layer_id", _TEXT),
+    ("layer_title", _TEXT),
+    ("hazard_class", _TEXT),
+    ("area_m2", _REAL),
+    ("pct", _REAL),
+    ("status", _TEXT),
+    ("publisher", _TEXT),
+    ("source_url", _TEXT),
+    ("downloaded_at", _TEXT),
+)
+ZONE_FIELDS = (
+    ("input_fid", _INTEGER),
+    ("layer_id", _TEXT),
+    ("hazard_class", _TEXT),
+    ("area_m2", _REAL),
+    ("pct", _REAL),
+)
+
+
+class SiteCheckAlgorithm(QgsProcessingAlgorithm):
+    """Cruza cada polígono de entrada con las capas de riesgo de referencia."""
+
+    def name(self) -> str:
+        """Identificador: `sitecheck:analyzesite`."""
+        return "analyzesite"
+
+    def displayName(self) -> str:  # noqa: N802 (nombre exigido por QGIS)
+        """Nombre visible en la caja de herramientas."""
+        return "Site check (hazard overlay)"
+
+    def shortHelpString(self) -> str:  # noqa: N802 (nombre exigido por QGIS)
+        """Ayuda que se muestra junto al formulario del algoritmo."""
+        return (
+            "Overlays each input polygon on the fire (CAL FIRE FHSZ) and flood (FEMA NFHL) "
+            "reference layers and reports the area and % affected by each class, with the "
+            "source and date of every dataset. Areas are measured in EPSG:3310. "
+            "'No data' means the layer does not cover that part of the parcel; it does not "
+            "mean there is no risk. Self-intersecting polygons are rejected."
+        )
+
+    def createInstance(self) -> "SiteCheckAlgorithm":  # noqa: N802 (nombre exigido por QGIS)
+        """Devuelve una instancia nueva para cada ejecución."""
+        return SiteCheckAlgorithm()
+
+    def initAlgorithm(self, config: dict[str, Any] | None = None) -> None:  # noqa: N802
+        """Declara las entradas y salidas."""
+        self.addParameter(
+            QgsProcessingParameterFeatureSource(
+                INPUT, "Parcel polygons", [Qgis.ProcessingSourceType.VectorPolygon]
+            )
+        )
+        self.addParameter(
+            QgsProcessingParameterFile(
+                REFERENCE_DIR,
+                "Reference data folder (contains manifest.json)",
+                behavior=Qgis.ProcessingFileParameterBehavior.Folder,
+                defaultValue=os.environ.get(REFERENCE_DATA_DIR_ENV, ""),
+            )
+        )
+        self.addParameter(QgsProcessingParameterFeatureSink(OUTPUT_TABLE, "Site check table"))
+        self.addParameter(QgsProcessingParameterFeatureSink(OUTPUT_ZONES, "Site check zones"))
+
+    def processAlgorithm(  # noqa: N802 (nombre exigido por QGIS)
+        self,
+        parameters: dict[str, Any],
+        context: QgsProcessingContext,
+        feedback: QgsProcessingFeedback,
+    ) -> dict[str, Any]:
+        """Analiza cada entidad y escribe la tabla y las zonas resultantes."""
+        source = self.parameterAsSource(parameters, INPUT, context)
+        if source is None:
+            raise QgsProcessingException(self.invalidSourceError(parameters, INPUT))
+        registry = _load_registry(self.parameterAsFile(parameters, REFERENCE_DIR, context))
+        table, table_id = self._sink(parameters, context, OUTPUT_TABLE, TABLE_FIELDS, None)
+        zones, zones_id = self._sink(parameters, context, OUTPUT_ZONES, ZONE_FIELDS, AREA_CRS)
+        crs = _crs_identifier(source.sourceCrs())
+        layers = GeoPackageLayerSource(registry)
+        total = source.featureCount() or 1
+        for index, feature in enumerate(source.getFeatures()):
+            if feedback.isCanceled():
+                break
+            result = _analyze_feature(feature, crs, layers, registry)
+            _write_table(table, feature.id(), result)
+            _write_zones(zones, feature.id(), result)
+            feedback.setProgress(FULL_PROGRESS * (index + 1) / total)
+        return {OUTPUT_TABLE: table_id, OUTPUT_ZONES: zones_id}
+
+    def _sink(
+        self,
+        parameters: dict[str, Any],
+        context: QgsProcessingContext,
+        name: str,
+        fields: tuple[tuple[str, Any], ...],
+        crs: str | None,
+    ) -> tuple[QgsFeatureSink, str]:
+        geometry_type = Qgis.WkbType.MultiPolygon if crs else Qgis.WkbType.NoGeometry
+        sink_crs = QgsCoordinateReferenceSystem(crs) if crs else QgsCoordinateReferenceSystem()
+        sink, sink_id = self.parameterAsSink(
+            parameters, name, context, _qgs_fields(fields), geometry_type, sink_crs
+        )
+        if sink is None:
+            raise QgsProcessingException(self.invalidSinkError(parameters, name))
+        return sink, sink_id
+
+
+def _load_registry(folder: str) -> LayerRegistry:
+    if not folder:
+        raise QgsProcessingException(
+            f"Choose the reference data folder or set {REFERENCE_DATA_DIR_ENV}."
+        )
+    try:
+        return load_manifest(Path(folder) / MANIFEST_FILE_NAME)
+    except SiteCheckError as error:
+        raise QgsProcessingException(str(error)) from error
+
+
+def _analyze_feature(
+    feature: QgsFeature, crs: str, layers: GeoPackageLayerSource, registry: LayerRegistry
+) -> SiteCheckResult:
+    try:
+        return analyze_site(SiteInput(_to_shapely(feature.geometry()), crs), layers, registry)
+    except SiteCheckError as error:
+        raise QgsProcessingException(f"Feature {feature.id()}: {error}") from error
+
+
+def _to_shapely(geometry: QgsGeometry) -> BaseGeometry:
+    flat = QgsGeometry(geometry)
+    if flat.constGet() is not None and flat.constGet().hasCurvedSegments():
+        flat.convertToStraightSegment()
+    flat.get().dropZValue()
+    flat.get().dropMValue()
+    return wkb.loads(bytes(flat.asWkb()))
+
+
+def _crs_identifier(crs: QgsCoordinateReferenceSystem) -> str:
+    return str(crs.authid() or crs.toWkt(Qgis.CrsWktVariant.Preferred))
+
+
+def _qgs_fields(fields: tuple[tuple[str, Any], ...]) -> QgsFields:
+    qgs_fields = QgsFields()
+    for name, field_type in fields:
+        qgs_fields.append(QgsField(name, field_type))
+    return qgs_fields
+
+
+def _write_table(sink: QgsFeatureSink, input_fid: int, result: SiteCheckResult) -> None:
+    for row in result_rows(result):
+        feature = QgsFeature()
+        feature.setAttributes(
+            [
+                input_fid,
+                row.layer_id,
+                row.layer_title,
+                row.hazard_class,
+                row.area_m2,
+                row.pct,
+                row.status,
+                row.publisher,
+                row.source_url,
+                row.downloaded_at,
+            ]
+        )
+        sink.addFeature(feature, QgsFeatureSink.Flag.FastInsert)
+
+
+def _write_zones(sink: QgsFeatureSink, input_fid: int, result: SiteCheckResult) -> None:
+    for layer in result.layers:
+        for share in layer.shares:
+            geometry = QgsGeometry()
+            geometry.fromWkb(shapely.to_wkb(share.geometry))
+            geometry.convertToMultiType()
+            feature = QgsFeature()
+            feature.setGeometry(geometry)
+            feature.setAttributes(
+                [input_fid, layer.layer.layer_id, share.hazard_class, share.area_m2, share.pct]
+            )
+            sink.addFeature(feature, QgsFeatureSink.Flag.FastInsert)

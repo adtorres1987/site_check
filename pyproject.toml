@@ -59,7 +59,14 @@ ignore = ["D203", "D213"]
 "scripts/tests/**" = ["D", "PLR2004"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["site_check_core", "fetch_reference", "reference_sources", "compute_expected", "build_fixtures"]
+known-first-party = [
+    "site_check_core",
+    "site_check",
+    "fetch_reference",
+    "reference_sources",
+    "compute_expected",
+    "build_fixtures",
+]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -73,5 +80,10 @@ module = ["site_check_core.*"]
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["geopandas.*", "pyogrio.*"]
+module = ["geopandas.*", "pyogrio.*", "qgis.*"]
 ignore_missing_imports = true
+
+# QGIS no publica stubs: el plugin hereda de clases que mypy ve como Any.
+[[tool.mypy.overrides]]
+module = ["site_check.*"]
+disallow_subclassing_any = false
