@@ -5,7 +5,7 @@ from typing import Any
 
 import geopandas as gpd
 import pytest
-from shapely.geometry import GeometryCollection, LineString, Polygon, box
+from shapely.geometry import Polygon, box
 
 from fetch_reference import (
     ArcGisLayerClient,
@@ -14,7 +14,6 @@ from fetch_reference import (
     build_manifest,
     chunked,
     clip_to_boundary,
-    keep_polygonal,
 )
 from reference_sources import FHSZ_SRA
 
@@ -28,20 +27,6 @@ def test_chunked_splits_ids_in_fixed_size_groups() -> None:
 def test_chunked_rejects_non_positive_size() -> None:
     with pytest.raises(ValueError):
         chunked([1], size=0)
-
-
-def test_keep_polygonal_drops_lines_from_collections() -> None:
-    collection = GeometryCollection([box(0, 0, 1, 1), LineString([(1, 1), (2, 2)])])
-
-    result = keep_polygonal(collection)
-
-    assert result is not None
-    assert result.geom_type in {"Polygon", "MultiPolygon"}
-    assert result.area == pytest.approx(1.0)
-
-
-def test_keep_polygonal_returns_none_without_area() -> None:
-    assert keep_polygonal(LineString([(0, 0), (1, 1)])) is None
 
 
 def test_clip_to_boundary_repairs_reprojects_and_clips() -> None:

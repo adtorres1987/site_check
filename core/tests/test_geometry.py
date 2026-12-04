@@ -3,10 +3,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from shapely.geometry import LineString, MultiPolygon, Polygon, box
+from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Polygon, box
 
 from site_check_core.errors import InvalidGeometryError
-from site_check_core.geometry import SiteInput, parse_geojson, prepare_site_geometry
+from site_check_core.geometry import (
+    SiteInput,
+    keep_polygonal,
+    parse_geojson,
+    prepare_site_geometry,
+)
 from site_check_core.settings import AREA_CRS, WEB_CRS
 
 TEST_POLYGONS = Path(__file__).resolve().parents[2] / "data" / "test_polygons"
@@ -142,3 +147,17 @@ def test_parse_geojson_rejects_several_features() -> None:
 def test_parse_geojson_rejects_garbage() -> None:
     with pytest.raises(InvalidGeometryError, match="GeoJSON"):
         parse_geojson({"type": "Polygon", "coordinates": "nope"})
+
+
+def test_keep_polygonal_drops_lines_from_collections() -> None:
+    collection = GeometryCollection([box(0, 0, 1, 1), LineString([(1, 1), (2, 2)])])
+
+    result = keep_polygonal(collection)
+
+    assert result is not None
+    assert result.geom_type in {"Polygon", "MultiPolygon"}
+    assert result.area == pytest.approx(1.0)
+
+
+def test_keep_polygonal_returns_none_without_area() -> None:
+    assert keep_polygonal(LineString([(0, 0), (1, 1)])) is None

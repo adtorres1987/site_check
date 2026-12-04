@@ -55,6 +55,14 @@ def test_shares_keep_the_piece_of_the_site_in_each_class() -> None:
     assert share.geometry.equals(box(5, 0, 10, 10))
 
 
+def test_share_geometry_drops_lines_from_zones_touching_the_edge() -> None:
+    zones = [_zone("X", box(0, 0, 5, 10)), _zone("X", box(10, 0, 20, 10))]
+
+    (share,) = calculate_affected_area_pct(box(0, 0, 10, 10), zones)
+
+    assert share.geometry.geom_type == "Polygon"
+
+
 def test_shares_are_sorted_by_percentage_descending() -> None:
     zones = [_zone("Low", box(0, 0, 2, 10)), _zone("High", box(2, 0, 10, 10))]
 

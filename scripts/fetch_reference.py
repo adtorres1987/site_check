@@ -23,11 +23,10 @@ import geopandas as gpd
 import pandas as pd
 import requests
 from requests.adapters import HTTPAdapter
-from shapely.geometry import MultiPolygon, Polygon
-from shapely.geometry.base import BaseGeometry
 from urllib3.util.retry import Retry
 
 from reference_sources import HAZARD_SOURCES, REGION_BOUNDARY, ReferenceSource
+from site_check_core.geometry import keep_polygonal
 from site_check_core.settings import AREA_CRS, REGION, WEB_CRS, reference_data_dir
 
 logger = logging.getLogger("fetch_reference")
@@ -75,29 +74,6 @@ def chunked(items: Sequence[int], size: int) -> list[list[int]]:
     if size <= 0:
         raise ValueError(f"Chunk size must be positive, got {size}")
     return [list(items[start : start + size]) for start in range(0, len(items), size)]
-
-
-def keep_polygonal(geometry: BaseGeometry) -> BaseGeometry | None:
-    """Conserva solo la parte con área de una geometría.
-
-    Recortar o reparar puede dejar líneas o puntos sueltos dentro de una
-    `GeometryCollection`; aquí se descartan.
-
-    Returns:
-        Un `Polygon` o `MultiPolygon`, o `None` si no queda área.
-    """
-    if isinstance(geometry, Polygon | MultiPolygon):
-        return None if geometry.is_empty else geometry
-    parts = getattr(geometry, "geoms", ())
-    polygons: list[Polygon] = []
-    for part in parts:
-        if isinstance(part, Polygon):
-            polygons.append(part)
-        elif isinstance(part, MultiPolygon):
-            polygons.extend(part.geoms)
-    if not polygons:
-        return None
-    return polygons[0] if len(polygons) == 1 else MultiPolygon(polygons)
 
 
 def clip_to_boundary(

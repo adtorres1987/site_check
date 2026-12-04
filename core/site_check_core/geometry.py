@@ -80,6 +80,29 @@ def prepare_site_geometry(geometry: BaseGeometry, source_crs: str) -> SiteGeomet
     return projected
 
 
+def keep_polygonal(geometry: BaseGeometry) -> SiteGeometry | None:
+    """Conserva solo la parte con área de una geometría.
+
+    Recortar o reparar puede dejar líneas o puntos sueltos dentro de una
+    `GeometryCollection`; aquí se descartan.
+
+    Returns:
+        Un `Polygon` o `MultiPolygon`, o `None` si no queda área.
+    """
+    if isinstance(geometry, Polygon | MultiPolygon):
+        return None if geometry.is_empty else geometry
+    parts = getattr(geometry, "geoms", ())
+    polygons: list[Polygon] = []
+    for part in parts:
+        if isinstance(part, Polygon):
+            polygons.append(part)
+        elif isinstance(part, MultiPolygon):
+            polygons.extend(part.geoms)
+    if not polygons:
+        return None
+    return polygons[0] if len(polygons) == 1 else MultiPolygon(polygons)
+
+
 def _single_geometry(data: Mapping[str, Any]) -> Mapping[str, Any]:
     kind = data.get("type")
     if kind == "FeatureCollection":

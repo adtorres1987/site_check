@@ -8,10 +8,16 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import shapely
+from shapely.geometry import Polygon
 from shapely.geometry.base import BaseGeometry
 
 from site_check_core.errors import OutOfRegionError
-from site_check_core.geometry import SiteGeometry, SiteInput, prepare_site_geometry
+from site_check_core.geometry import (
+    SiteGeometry,
+    SiteInput,
+    keep_polygonal,
+    prepare_site_geometry,
+)
 from site_check_core.layers import LayerInfo, LayerRegistry
 from site_check_core.settings import REGION_OUTSIDE_TOLERANCE_PCT
 from site_check_core.sources import HazardZone, ReferenceLayerSource
@@ -134,7 +140,7 @@ def calculate_affected_area_pct(
 
 
 def _class_share(hazard_class: str, pieces: list[BaseGeometry], site_area: float) -> ClassShare:
-    piece = shapely.union_all(pieces)
+    piece = keep_polygonal(shapely.union_all(pieces)) or Polygon()
     return ClassShare(
         hazard_class=hazard_class,
         area_m2=piece.area,
