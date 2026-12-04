@@ -56,9 +56,32 @@ def plugin_version(metadata_path: Path) -> str:
     return version
 
 
+def validate_metadata(metadata_path: Path) -> None:
+    """Lee cada clave de `metadata.txt` como lo hace QGIS (ConfigParser con interpolación).
+
+    QGIS omite en silencio al iniciar un plugin cuyo `name`, `description` o
+    `version` no se puede leer; un "%" suelto basta para eso.
+
+    Raises:
+        ValueError: Si alguna clave no se puede leer.
+    """
+    parser = configparser.ConfigParser()
+    parser.read(metadata_path, encoding="utf-8")
+    for key in parser.options(METADATA_SECTION):
+        try:
+            parser.get(METADATA_SECTION, key)
+        except configparser.Error as error:
+            raise ValueError(f"{metadata_path}: QGIS cannot read '{key}': {error}") from error
+
+
 def build_plugin_zip(package: PluginPackage) -> Path:
-    """Escribe el zip del plugin con el núcleo en `libs/` y devuelve su ruta."""
+    """Escribe el zip del plugin con el núcleo en `libs/` y devuelve su ruta.
+
+    Raises:
+        ValueError: Si `metadata.txt` no se puede leer como lo lee QGIS.
+    """
     plugin_name = package.plugin_dir.name
+    validate_metadata(package.plugin_dir / METADATA_FILE_NAME)
     version = plugin_version(package.plugin_dir / METADATA_FILE_NAME)
     package.output_dir.mkdir(parents=True, exist_ok=True)
     archive_path = package.output_dir / f"{plugin_name}-{version}.zip"

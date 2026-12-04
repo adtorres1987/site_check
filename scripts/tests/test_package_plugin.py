@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from package_plugin import PluginPackage, build_plugin_zip, plugin_version
+from package_plugin import PluginPackage, build_plugin_zip, plugin_version, validate_metadata
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -63,3 +63,25 @@ def test_missing_version_is_an_error(tmp_path: Path) -> None:
 
 def test_real_plugin_has_a_version() -> None:
     assert plugin_version(REPO / "qgis_plugin" / "site_check" / "metadata.txt")
+
+
+def test_real_metadata_reads_like_qgis_reads_it() -> None:
+    # QGIS usa ConfigParser con interpolación: un "%" suelto hace que omita el plugin al iniciar.
+    validate_metadata(REPO / "qgis_plugin" / "site_check" / "metadata.txt")
+
+
+def test_percent_sign_in_metadata_is_an_error(tmp_path: Path) -> None:
+    metadata = tmp_path / "metadata.txt"
+    metadata.write_text("[general]\nname=X\nversion=1.0\ndescription=Reports the % affected\n")
+
+    with pytest.raises(ValueError, match="description"):
+        validate_metadata(metadata)
+
+
+def test_zip_is_not_built_with_unreadable_metadata(tmp_path: Path) -> None:
+    package = _fake_plugin(tmp_path)
+    metadata = package.plugin_dir / "metadata.txt"
+    metadata.write_text(metadata.read_text() + "about=100% local\n")
+
+    with pytest.raises(ValueError, match="about"):
+        build_plugin_zip(package)
