@@ -21,7 +21,7 @@ class ReferenceSource:
         out_fields: Campos que se conservan.
         class_field: Campo que define la clase de riesgo (vacío si la capa no tiene clases).
         status: Estado legal del dato (p. ej. "adopted", "recommended", "effective").
-        notes: Aviso que debe acompañar al dato en el reporte.
+        notes: Aviso (en inglés) que acompaña al dato en el reporte.
     """
 
     layer_id: str
@@ -44,7 +44,7 @@ REGION_BOUNDARY = ReferenceSource(
     out_fields=("GEOID", "NAME"),
     class_field="",
     status="current",
-    notes="Límite del condado usado para recortar las capas y validar la región.",
+    notes="County boundary used to clip the layers and to check the region.",
 )
 
 _CALFIRE_INFO_URL = "https://osfm.fire.ca.gov/fhsz"
@@ -59,7 +59,9 @@ FHSZ_SRA = ReferenceSource(
     out_fields=_FHSZ_FIELDS,
     class_field="FHSZ_Description",
     status="adopted",
-    notes="Mapa del 29-sep-2023, adoptado el 31-ene-2024, vigente desde el 1-abr-2024.",
+    notes=(
+        "Map dated September 29, 2023, adopted January 31, 2024, in effect since April 1, 2024."
+    ),
 )
 
 FHSZ_LRA = ReferenceSource(
@@ -72,8 +74,8 @@ FHSZ_LRA = ReferenceSource(
     class_field="FHSZ_Description",
     status="recommended",
     notes=(
-        "Mapa recomendado por CAL FIRE (24-mar-2025). Cada ciudad lo adopta por "
-        "ordenanza; el reporte debe indicar si está recomendado o adoptado."
+        "Map recommended by CAL FIRE (dated March 24, 2025). Each city adopts it by "
+        "ordinance; check with the local jurisdiction whether it has been adopted."
     ),
 )
 
@@ -86,7 +88,10 @@ NFHL_FLOOD_ZONES = ReferenceSource(
     out_fields=("DFIRM_ID", "VERSION_ID", "FLD_ZONE", "ZONE_SUBTY", "SFHA_TF", "STATIC_BFE"),
     class_field="FLD_ZONE",
     status="effective",
-    notes="Solo datos effective. Los datos preliminares o pendientes no sirven para seguros.",
+    notes=(
+        "Effective data only. Preliminary or pending flood data must not be used "
+        "for flood insurance."
+    ),
 )
 
 HAZARD_SOURCES: tuple[ReferenceSource, ...] = (FHSZ_SRA, FHSZ_LRA, NFHL_FLOOD_ZONES)
