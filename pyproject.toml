@@ -41,8 +41,8 @@ include = ["site_check_core*"]
 site_check_core = ["py.typed"]
 
 [tool.pytest.ini_options]
-testpaths = ["core/tests", "scripts/tests"]
-pythonpath = ["scripts"]
+testpaths = ["core/tests", "scripts/tests", "qgis_plugin/tests"]
+pythonpath = ["scripts", "qgis_plugin"]
 addopts = "-ra --strict-markers"
 
 [tool.ruff]
@@ -58,6 +58,7 @@ ignore = ["D203", "D213"]
 # En tests se permiten literales y no se exigen docstrings.
 "core/tests/**" = ["D", "PLR2004"]
 "scripts/tests/**" = ["D", "PLR2004"]
+"qgis_plugin/tests/**" = ["D", "PLR2004"]
 
 [tool.ruff.lint.isort]
 known-first-party = [
