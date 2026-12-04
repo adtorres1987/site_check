@@ -26,6 +26,7 @@ from qgis.core import (
     QgsProcessingParameterFeatureSource,
     QgsProcessingParameterFile,
     QgsProcessingParameterFolderDestination,
+    QgsSettings,
 )
 from qgis.PyQt.QtCore import QMetaType
 from shapely import wkb
@@ -48,6 +49,8 @@ OUTPUT_REPORTS = "OUTPUT_REPORTS"
 REPORT_FILE_NAME = "site_check_{fid}.pdf"
 MANIFEST_FILE_NAME = "manifest.json"
 FULL_PROGRESS = 100.0
+REFERENCE_DIR_SETTING = "SiteCheck/referenceDir"
+"""Ajuste de QGIS donde se recuerda la última carpeta de datos de referencia usada."""
 
 _TEXT = QMetaType.Type.QString
 _REAL = QMetaType.Type.Double
@@ -111,7 +114,7 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
                 REFERENCE_DIR,
                 "Reference data folder (contains manifest.json)",
                 behavior=Qgis.ProcessingFileParameterBehavior.Folder,
-                defaultValue=os.environ.get(REFERENCE_DATA_DIR_ENV, ""),
+                defaultValue=_default_reference_dir(),
             )
         )
         self.addParameter(QgsProcessingParameterFeatureSink(OUTPUT_TABLE, "Site check table"))
@@ -171,15 +174,22 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
         return sink, sink_id
 
 
+def _default_reference_dir() -> str:
+    remembered = str(QgsSettings().value(REFERENCE_DIR_SETTING, "") or "")
+    return os.environ.get(REFERENCE_DATA_DIR_ENV) or remembered
+
+
 def _load_registry(folder: str) -> LayerRegistry:
     if not folder:
         raise QgsProcessingException(
             f"Choose the reference data folder or set {REFERENCE_DATA_DIR_ENV}."
         )
     try:
-        return load_manifest(Path(folder) / MANIFEST_FILE_NAME)
+        registry = load_manifest(Path(folder) / MANIFEST_FILE_NAME)
     except SiteCheckError as error:
         raise QgsProcessingException(str(error)) from error
+    QgsSettings().setValue(REFERENCE_DIR_SETTING, folder)
+    return registry
 
 
 def _analyze_feature(
