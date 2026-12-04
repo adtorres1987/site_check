@@ -67,6 +67,7 @@ known-first-party = [
     "reference_sources",
     "compute_expected",
     "build_fixtures",
+    "package_plugin",
 ]
 
 [tool.ruff.lint.pydocstyle]

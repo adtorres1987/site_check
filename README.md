@@ -6,7 +6,7 @@ Draw or upload a polygon (a parcel or a project footprint) and Site Check overla
 - **MVP layers:** CAL FIRE Fire Hazard Severity Zones (FHSZ, State and Local Responsibility Areas) and FEMA flood zones (NFHL, *effective* data only).
 - **One core, three interfaces:** a single Python package (`core/site_check_core`) powers QGIS Desktop, QGIS Server and a web app.
 
-> **Status:** Phase 0 (foundation). The repository, tooling, reference-data pipeline and test polygons are in place. The overlay engine and the QGIS plugin come in Phase 1.
+> **Status:** Phase 1 (MVP in QGIS), in progress. The overlay engine, the PDF report and the QGIS Processing plugin work; real-parcel validation and the Windows install are pending.
 
 ## Getting started
 
@@ -29,11 +29,21 @@ python scripts/fetch_reference.py            # or --out-dir <folder>
 
 This takes about 15 minutes, most of it for FEMA's NFHL. See [data/README.md](data/README.md) for the sources and the `manifest.json` format.
 
+## QGIS plugin
+
+Requires QGIS 4.0 or newer. Build the installable zip, which bundles a copy of the core:
+
+```bash
+python scripts/package_plugin.py             # writes dist/site_check-<version>.zip
+```
+
+In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Then run **Processing Toolbox → Site Check → Site check (hazard overlay)**. Point *Reference data folder* at the folder with `manifest.json` (or set `SITE_CHECK_REFERENCE_DIR`). The algorithm writes a results table and a zones layer and, if you pick a folder, one PDF report per parcel. It uses shapely, pyproj and pyogrio from the Python that ships with QGIS.
+
 ## Quality checks
 
 ```bash
 ruff check . && ruff format --check .
-mypy core scripts         # strict on core/
+mypy core scripts qgis_plugin   # strict on core/
 pytest                    # no network access needed
 ```
 
