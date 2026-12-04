@@ -5,6 +5,7 @@ validación y los errores viven en `site_check_core`.
 """
 
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ from qgis.core import (
     QgsProcessingParameterFeatureSink,
     QgsProcessingParameterFeatureSource,
     QgsProcessingParameterFile,
+    QgsProcessingParameterFolderDestination,
 )
 from qgis.PyQt.QtCore import QMetaType
 from shapely import wkb
@@ -33,6 +35,7 @@ from site_check_core.errors import SiteCheckError
 from site_check_core.geometry import SiteInput
 from site_check_core.layers import LayerRegistry, load_manifest
 from site_check_core.overlay import SiteCheckResult, analyze_site
+from site_check_core.report import build_report
 from site_check_core.settings import AREA_CRS, REFERENCE_DATA_DIR_ENV
 from site_check_core.sources import GeoPackageLayerSource
 from site_check_core.tabulate import result_rows
@@ -41,6 +44,8 @@ INPUT = "INPUT"
 REFERENCE_DIR = "REFERENCE_DIR"
 OUTPUT_TABLE = "OUTPUT_TABLE"
 OUTPUT_ZONES = "OUTPUT_ZONES"
+OUTPUT_REPORTS = "OUTPUT_REPORTS"
+REPORT_FILE_NAME = "site_check_{fid}.pdf"
 MANIFEST_FILE_NAME = "manifest.json"
 FULL_PROGRESS = 100.0
 
@@ -86,7 +91,8 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
             "reference layers and reports the area and % affected by each class, with the "
             "source and date of every dataset. Areas are measured in EPSG:3310. "
             "'No data' means the layer does not cover that part of the parcel; it does not "
-            "mean there is no risk. Self-intersecting polygons are rejected."
+            "mean there is no risk. Self-intersecting polygons are rejected. Optionally writes "
+            "one PDF report per parcel to a folder."
         )
 
     def createInstance(self) -> "SiteCheckAlgorithm":  # noqa: N802 (nombre exigido por QGIS)
@@ -110,6 +116,14 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
         )
         self.addParameter(QgsProcessingParameterFeatureSink(OUTPUT_TABLE, "Site check table"))
         self.addParameter(QgsProcessingParameterFeatureSink(OUTPUT_ZONES, "Site check zones"))
+        self.addParameter(
+            QgsProcessingParameterFolderDestination(
+                OUTPUT_REPORTS,
+                "Folder for PDF reports (one per parcel)",
+                optional=True,
+                createByDefault=False,
+            )
+        )
 
     def processAlgorithm(  # noqa: N802 (nombre exigido por QGIS)
         self,
@@ -124,6 +138,7 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
         registry = _load_registry(self.parameterAsFile(parameters, REFERENCE_DIR, context))
         table, table_id = self._sink(parameters, context, OUTPUT_TABLE, TABLE_FIELDS, None)
         zones, zones_id = self._sink(parameters, context, OUTPUT_ZONES, ZONE_FIELDS, AREA_CRS)
+        report_dir = self.parameterAsString(parameters, OUTPUT_REPORTS, context)
         crs = _crs_identifier(source.sourceCrs())
         layers = GeoPackageLayerSource(registry)
         total = source.featureCount() or 1
@@ -133,8 +148,10 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
             result = _analyze_feature(feature, crs, layers, registry)
             _write_table(table, feature.id(), result)
             _write_zones(zones, feature.id(), result)
+            if report_dir:
+                _write_report(Path(report_dir), feature.id(), result)
             feedback.setProgress(FULL_PROGRESS * (index + 1) / total)
-        return {OUTPUT_TABLE: table_id, OUTPUT_ZONES: zones_id}
+        return {OUTPUT_TABLE: table_id, OUTPUT_ZONES: zones_id, OUTPUT_REPORTS: report_dir}
 
     def _sink(
         self,
@@ -226,3 +243,9 @@ def _write_zones(sink: QgsFeatureSink, input_fid: int, result: SiteCheckResult) 
                 [input_fid, layer.layer.layer_id, share.hazard_class, share.area_m2, share.pct]
             )
             sink.addFeature(feature, QgsFeatureSink.Flag.FastInsert)
+
+
+def _write_report(folder: Path, input_fid: int, result: SiteCheckResult) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    pdf = build_report(result, f"Parcel {input_fid}", datetime.now(UTC))
+    (folder / REPORT_FILE_NAME.format(fid=input_fid)).write_bytes(pdf)
