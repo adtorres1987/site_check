@@ -218,12 +218,12 @@ def _analyze_feature(
 
 
 def _to_shapely(geometry: QgsGeometry) -> BaseGeometry:
-    flat = QgsGeometry(geometry)
-    if flat.constGet() is not None and flat.constGet().hasCurvedSegments():
-        flat.convertToStraightSegment()
-    flat.get().dropZValue()
-    flat.get().dropMValue()
-    return wkb.loads(bytes(flat.asWkb()))
+    # `segmentize` también convierte los tipos curvos sin arcos (MultiSurface de
+    # ArcGIS) en lineales; shapely no lee ningún tipo curvo.
+    linear = geometry.constGet().segmentize()
+    linear.dropZValue()
+    linear.dropMValue()
+    return wkb.loads(bytes(linear.asWkb()))
 
 
 def _crs_identifier(crs: QgsCoordinateReferenceSystem) -> str:
