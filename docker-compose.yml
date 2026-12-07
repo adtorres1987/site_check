@@ -1,0 +1,34 @@
+# QGIS Server 4.4 con el servicio SITECHECK.
+#   docker compose up -d --build
+#   curl -X POST -H "Content-Type: application/json" \
+#       --data-binary @data/test_polygons/inside_very_high.geojson \
+#       "http://localhost:8089/ows/?SERVICE=SITECHECK&REQUEST=Analyze"
+#
+# La imagen oficial solo existe para amd64; en Apple Silicon corre emulada.
+services:
+  qgis-server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    image: site-check-server
+    platform: linux/amd64
+    ports:
+      - "127.0.0.1:${SITE_CHECK_SERVER_PORT:-8089}:80"
+    volumes:
+      - ./data/reference:/data/reference:ro
+    # Analiza un polígono de prueba: falla si QGIS Server, el plugin o los datos no responden.
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - "--header=Content-Type: application/json"
+        - --post-file=/opt/site_check/healthcheck.geojson
+        - http://localhost/ows/?SERVICE=SITECHECK&REQUEST=Analyze
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped

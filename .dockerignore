@@ -4,5 +4,7 @@
 !server/site_check_server/**
 !server/start.sh
 !server/sitecheck.qgs
+!server/nginx/**
+!data/test_polygons/inside_very_high.geojson
 **/__pycache__
 **/*.py[cod]

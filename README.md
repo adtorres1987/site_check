@@ -44,9 +44,7 @@ In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. T
 `server/` adds a `SITECHECK` service to QGIS Server 4.4. The client sends only the polygon; the reference layers live on the server.
 
 ```bash
-docker build --platform linux/amd64 -f server/Dockerfile -t site-check-server .
-docker run -d --rm --platform linux/amd64 -p 8089:80 \
-    -v "$PWD/data/reference:/data/reference:ro" site-check-server
+docker compose up -d --build                   # builds the image, mounts data/reference read-only
 
 curl -X POST -H "Content-Type: application/json" \
     --data-binary @data/test_polygons/inside_very_high.geojson \
@@ -54,7 +52,7 @@ curl -X POST -H "Content-Type: application/json" \
 # REQUEST=Report&NAME=<title> returns the PDF instead
 ```
 
-Errors come back as JSON (`{"error": ..., "message": ...}`): 400 for an invalid polygon or request, 422 for a polygon outside the county, 503 if the reference data is missing. The official image is amd64 only; on Apple Silicon Docker runs it under emulation. To check the server against the core: `SITE_CHECK_SERVER_URL=http://localhost:8089/ows/ pytest server/tests/test_service_http.py`.
+Errors come back as JSON (`{"error": ..., "message": ...}`): 400 for an invalid polygon or request, 422 for a polygon outside the county, 503 if the reference data is missing. The container is healthy once it can analyze a test polygon, so missing data shows up as unhealthy. Bodies are limited to 5 MiB (413). Set `SITE_CHECK_SERVER_PORT` to use a port other than 8089. The official image is amd64 only; on Apple Silicon Docker runs it under emulation. To check the server against the core: `SITE_CHECK_SERVER_URL=http://localhost:8089/ows/ pytest server/tests/test_service_http.py`.
 
 ## Quality checks
 

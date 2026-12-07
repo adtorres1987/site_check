@@ -2,9 +2,7 @@
 
 Se salta si no hay servidor. Para correrlo:
 
-    docker build --platform linux/amd64 -f server/Dockerfile -t site-check-server .
-    docker run -d --rm --platform linux/amd64 -p 8089:80 \
-        -v "$PWD/data/reference:/data/reference:ro" site-check-server
+    docker compose up -d --build
     SITE_CHECK_SERVER_URL=http://localhost:8089/ows/ pytest server/tests/test_service_http.py
 
 Compara con el núcleo sobre los datos completos de `data/reference/`.
@@ -28,6 +26,7 @@ from site_check_core.overlay import analyze_site
 from site_check_core.serialize import error_to_dict, result_to_dict
 from site_check_core.settings import reference_data_dir
 from site_check_core.sources import GeoPackageLayerSource
+from site_check_server.handler import MAX_BODY_BYTES
 
 SERVER_URL = os.environ.get("SITE_CHECK_SERVER_URL", "")
 TEST_POLYGONS = Path(__file__).resolve().parents[2] / "data" / "test_polygons"
@@ -112,6 +111,14 @@ def test_unknown_request_is_a_json_error() -> None:
 
     assert status == 400
     assert json.loads(payload)["error"] == "UnknownRequest"
+
+
+def test_body_over_the_limit_is_a_json_error() -> None:
+    status, content_type, payload = _post("REQUEST=Analyze", b" " * (MAX_BODY_BYTES + 1))
+
+    assert status == 413
+    assert content_type == "application/json"
+    assert json.loads(payload)["error"] == "RequestTooLarge"
 
 
 def test_body_that_is_not_json_is_a_json_error() -> None:
