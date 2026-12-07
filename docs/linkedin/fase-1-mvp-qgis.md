@@ -34,7 +34,7 @@ Has a library update ever changed one of your results without telling you?
 
 ## Notas para publicar
 
-- Imagen sugerida: la página del PDF de la parcela 029829534 (SRA High 62.84 % / Very High 37.16 %, con los dos colores en el mapa) junto a la captura del visor de OSFM que dice "High" para el centro de la misma parcela. Alternativa: el PDF junto al diálogo "Site check (hazard overlay)" en QGIS. Alternativa: la misma parcela en QGIS sobre `fhsz_sra` con un mapa base de OSM.
+- Imagen: [`fase-1-mvp-qgis.png`](fase-1-mvp-qgis.png) (2550 × 2550, cuadrada), recorte del PDF de Site Check para la parcela 029829534: encabezado, los tres mapas con su leyenda (SRA High 62.84 % / Very High 37.16 %, LRA No data, NFHL X) y la tabla de SRA. Segunda imagen opcional: la captura del visor de OSFM que dice "High" para el centro de la misma parcela, para mostrar el contraste del post.
 - Datos usados en el post (verificados en el Registro de progreso):
   - 4 de 4 parcelas reales coinciden con el FHSZ Viewer de OSFM y el Flood Map Service Center de FEMA: 029714119 (LRA High, X), 029829205 (SRA Very High, X), 029829220 (SRA Very High, X), 029829534 (SRA High, X). Revisión de David, 2026-12-07.
   - 029829534: el visor de OSFM dice "The geographic center of this parcel is located in a High Fire Hazard Severity Zone"; Site Check da SRA High 62.84 % / Very High 37.16 % (el post redondea a 37 %).
