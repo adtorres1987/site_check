@@ -13,6 +13,9 @@ dist/
 data/reference/*
 !data/reference/.gitkeep
 
+# Parcelas de prueba locales (exportadas del FeatureServer del condado)
+data/*.gpkg
+
 # GeoPackage: archivos temporales de SQLite
 *.gpkg-wal
 *.gpkg-shm
