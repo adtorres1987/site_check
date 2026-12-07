@@ -1,0 +1,6 @@
+<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>
+<!-- Proyecto vacío: QGIS Server exige un proyecto para atender cualquier servicio.
+     SITECHECK no lo usa; las capas se leen de SITE_CHECK_REFERENCE_DIR. -->
+<qgis projectname="Site Check" version="4.4.0">
+  <title>Site Check</title>
+</qgis>

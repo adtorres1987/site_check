@@ -1,0 +1,8 @@
+# Solo el núcleo y el servidor entran en la imagen; los datos se montan.
+*
+!core/site_check_core/**
+!server/site_check_server/**
+!server/start.sh
+!server/sitecheck.qgs
+**/__pycache__
+**/*.py[cod]

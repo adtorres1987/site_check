@@ -6,7 +6,7 @@ Draw or upload a polygon (a parcel or a project footprint) and Site Check overla
 - **MVP layers:** CAL FIRE Fire Hazard Severity Zones (FHSZ, State and Local Responsibility Areas) and FEMA flood zones (NFHL, *effective* data only).
 - **One core, three interfaces:** a single Python package (`core/site_check_core`) powers QGIS Desktop, QGIS Server and a web app.
 
-> **Status:** Phase 1 (MVP in QGIS), in progress. The overlay engine, the PDF report and the QGIS Processing plugin work; real-parcel validation and the Windows install are pending.
+> **Status:** Phase 1 (MVP in QGIS) is complete: the QGIS plugin runs on Mac and Windows and matched the official CAL FIRE and FEMA viewers on real parcels. Phase 2 (server + web) is in progress: the QGIS Server service works.
 
 ## Getting started
 
@@ -37,13 +37,30 @@ Requires QGIS 4.0 or newer. Build the installable zip, which bundles a copy of t
 python scripts/package_plugin.py             # writes dist/site_check-<version>.zip
 ```
 
-In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Then run **Processing Toolbox → Site Check → Site check (hazard overlay)**. Point *Reference data folder* at the folder with `manifest.json` (or set `SITE_CHECK_REFERENCE_DIR`); the plugin remembers it. The algorithm writes a results table and a zones layer. If you choose a PDF file, it also writes one report with a section per parcel, titled with the *Parcel name field* (for example the APN). Tick *Selected features only* to report on just a few parcels. It uses shapely, pyproj and pyogrio from the Python that ships with QGIS.
+In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Then run **Processing Toolbox → Site Check → Site check (hazard overlay)**. Point *Reference data folder* at the folder with `manifest.json` and its four `.gpkg` files (or set `SITE_CHECK_REFERENCE_DIR`); the plugin remembers it. On another computer, copy the whole `data/reference/` folder: it is not in git. The algorithm writes a results table and a zones layer. If you choose a PDF file, it also writes one report with a section per parcel, titled with the *Parcel name field* (for example the APN). Tick *Selected features only* to report on just a few parcels. It uses shapely, pyproj and pyogrio from the Python that ships with QGIS.
+
+## QGIS Server
+
+`server/` adds a `SITECHECK` service to QGIS Server 4.4. The client sends only the polygon; the reference layers live on the server.
+
+```bash
+docker build --platform linux/amd64 -f server/Dockerfile -t site-check-server .
+docker run -d --rm --platform linux/amd64 -p 8089:80 \
+    -v "$PWD/data/reference:/data/reference:ro" site-check-server
+
+curl -X POST -H "Content-Type: application/json" \
+    --data-binary @data/test_polygons/inside_very_high.geojson \
+    "http://localhost:8089/ows/?SERVICE=SITECHECK&REQUEST=Analyze"           # JSON
+# REQUEST=Report&NAME=<title> returns the PDF instead
+```
+
+Errors come back as JSON (`{"error": ..., "message": ...}`): 400 for an invalid polygon or request, 422 for a polygon outside the county, 503 if the reference data is missing. The official image is amd64 only; on Apple Silicon Docker runs it under emulation. To check the server against the core: `SITE_CHECK_SERVER_URL=http://localhost:8089/ows/ pytest server/tests/test_service_http.py`.
 
 ## Quality checks
 
 ```bash
 ruff check . && ruff format --check .
-mypy core scripts qgis_plugin   # strict on core/
+mypy core scripts qgis_plugin server   # strict on core/
 pytest                    # no network access needed
 ```
 
@@ -56,7 +73,7 @@ The same checks run on every commit (pre-commit) and in GitHub Actions.
 | `core/` | `site_check_core`: pure logic, no UI or HTTP |
 | `scripts/` | Reference-layer ingestion and test expectations |
 | `qgis_plugin/` | Processing provider for QGIS Desktop (Phase 1) |
-| `server/` | QGIS Server GEOAPI extension + Docker (Phase 2) |
+| `server/` | QGIS Server plugin with the `SITECHECK` service + Docker (Phase 2) |
 | `web/` | FastAPI (`api/`) + Next.js with MapLibre (`app/`) (Phase 2) |
 | `data/test_polygons/` | Test polygons with their expected results |
 | `docs/linkedin/` | One post per completed phase |

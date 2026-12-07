@@ -1,0 +1,10 @@
+[general]
+name=Site Check Server
+qgisMinimumVersion=4.0
+description=Adds the SITECHECK service to QGIS Server: overlays a parcel polygon on fire and flood hazard layers and returns JSON or a PDF report.
+about=POST a GeoJSON polygon to /ows/?SERVICE=SITECHECK&REQUEST=Analyze (JSON) or REQUEST=Report (PDF). The reference layers live on the server, in SITE_CHECK_REFERENCE_DIR.
+version=0.1.0
+author=David Torres
+email=noreply@example.com
+server=True
+experimental=True
