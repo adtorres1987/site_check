@@ -21,8 +21,14 @@ ingest = [
     "requests>=2.32",
     "geopandas>=1.0",
 ]
+# API web (web/api/): entrada única delante de QGIS Server.
+api = [
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "uvicorn>=0.30",
+]
 dev = [
-    "site-check[ingest]",
+    "site-check[ingest,api]",
     "pytest>=8",
     "ruff>=0.6",
     "mypy>=1.11",
@@ -41,8 +47,8 @@ include = ["site_check_core*"]
 site_check_core = ["py.typed"]
 
 [tool.pytest.ini_options]
-testpaths = ["core/tests", "scripts/tests", "qgis_plugin/tests", "server/tests"]
-pythonpath = ["scripts", "qgis_plugin", "server"]
+testpaths = ["core/tests", "scripts/tests", "qgis_plugin/tests", "server/tests", "web/api/tests"]
+pythonpath = ["scripts", "qgis_plugin", "server", "web/api"]
 addopts = "-ra --strict-markers"
 
 [tool.ruff]
@@ -60,6 +66,7 @@ ignore = ["D203", "D213"]
 "scripts/tests/**" = ["D", "PLR2004"]
 "qgis_plugin/tests/**" = ["D", "PLR2004"]
 "server/tests/**" = ["D", "PLR2004"]
+"web/api/tests/**" = ["D", "PLR2004"]
 
 [tool.ruff.lint.isort]
 known-first-party = [
@@ -71,6 +78,7 @@ known-first-party = [
     "build_fixtures",
     "package_plugin",
     "site_check_server",
+    "site_check_api",
 ]
 
 [tool.ruff.lint.pydocstyle]
@@ -81,7 +89,7 @@ python_version = "3.12"
 warn_unused_configs = true
 
 [[tool.mypy.overrides]]
-module = ["site_check_core.*"]
+module = ["site_check_core.*", "site_check_api.*"]
 strict = true
 
 [[tool.mypy.overrides]]

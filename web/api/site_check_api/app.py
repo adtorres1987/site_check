@@ -1,0 +1,111 @@
+"""Aplicación FastAPI: valida el polígono y lo pasa al servicio SITECHECK.
+
+    uvicorn site_check_api.app:app --app-dir web/api
+
+Rutas:
+    POST /api/analyze          GeoJSON → resultado en JSON (mismo formato que el servidor).
+    POST /api/report?name=...  GeoJSON → PDF como descarga.
+    GET  /api/health           La API está viva.
+"""
+
+import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from http import HTTPStatus
+from typing import Annotated
+
+import httpx
+from fastapi import FastAPI, Query, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from site_check_api.errors import ApiError
+from site_check_api.qgis_client import QgisServerClient, ServerReply
+from site_check_api.settings import QGIS_SERVER_TIMEOUT_S, ApiSettings, settings_from_env
+from site_check_api.validation import check_body_size, validate_site_body
+
+REPORT_FILE_PREFIX = "site-check"
+_UNSAFE_FILE_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def create_app(
+    settings: ApiSettings | None = None, transport: httpx.AsyncBaseTransport | None = None
+) -> FastAPI:
+    """Crea la aplicación.
+
+    Args:
+        settings: Configuración; por defecto se lee del entorno.
+        transport: Transporte HTTP hacia QGIS Server (los tests usan uno falso).
+
+    Returns:
+        La aplicación FastAPI.
+    """
+    settings = settings or settings_from_env()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        async with httpx.AsyncClient(transport=transport, timeout=QGIS_SERVER_TIMEOUT_S) as http:
+            app.state.qgis = QgisServerClient(http, settings.qgis_server_url)
+            yield
+
+    app = FastAPI(title="Site Check API", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.allowed_origins),
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+        expose_headers=["Content-Disposition"],
+    )
+    app.add_exception_handler(ApiError, _api_error_response)  # type: ignore[arg-type]
+    _add_routes(app)
+    return app
+
+
+def _add_routes(app: FastAPI) -> None:
+    @app.post("/api/analyze")
+    async def analyze(request: Request) -> Response:
+        body = await _site_body(request)
+        return _forward(await _qgis(request).analyze(body))
+
+    @app.post("/api/report")
+    async def report(request: Request, name: Annotated[str, Query()] = "") -> Response:
+        body = await _site_body(request)
+        reply = await _qgis(request).report(body, name)
+        response = _forward(reply)
+        if reply.status == HTTPStatus.OK:
+            response.headers["Content-Disposition"] = f'attachment; filename="{_file_name(name)}"'
+        return response
+
+    @app.get("/api/health")
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+
+async def _site_body(request: Request) -> bytes:
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        check_body_size(len(body))
+    validate_site_body(bytes(body))
+    return bytes(body)
+
+
+def _qgis(request: Request) -> QgisServerClient:
+    client: QgisServerClient = request.app.state.qgis
+    return client
+
+
+def _forward(reply: ServerReply) -> Response:
+    return Response(content=reply.body, status_code=reply.status, media_type=reply.content_type)
+
+
+def _file_name(site_name: str) -> str:
+    slug = _UNSAFE_FILE_CHARS.sub("-", site_name).strip("-")
+    return f"{REPORT_FILE_PREFIX}-{slug}.pdf" if slug else f"{REPORT_FILE_PREFIX}.pdf"
+
+
+async def _api_error_response(_: Request, error: ApiError) -> JSONResponse:
+    return JSONResponse(error.payload(), status_code=error.status)
+
+
+app = create_app()

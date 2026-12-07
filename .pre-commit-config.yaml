@@ -23,7 +23,7 @@ repos:
         types: [python]
       - id: mypy
         name: mypy
-        entry: mypy core scripts qgis_plugin
+        entry: mypy core scripts qgis_plugin server web/api
         language: system
         types: [python]
         pass_filenames: false

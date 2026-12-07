@@ -1,8 +1,10 @@
-# QGIS Server 4.4 con el servicio SITECHECK.
+# QGIS Server 4.4 con el servicio SITECHECK y la API web delante.
 #   docker compose up -d --build
-#   curl -X POST -H "Content-Type: application/json" \
-#       --data-binary @data/test_polygons/inside_very_high.geojson \
-#       "http://localhost:8089/ows/?SERVICE=SITECHECK&REQUEST=Analyze"
+#   curl -X POST --data-binary @data/test_polygons/inside_very_high.geojson \
+#       http://localhost:8090/api/analyze
+#
+# La API es la entrada para clientes; QGIS Server solo se publica en localhost
+# para los tests de integración del servidor.
 #
 # La imagen oficial solo existe para amd64; en Apple Silicon corre emulada.
 services:
@@ -31,4 +33,29 @@ services:
       timeout: 10s
       retries: 3
       start_period: 60s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: web/api/Dockerfile
+    image: site-check-api
+    ports:
+      - "127.0.0.1:${SITE_CHECK_API_PORT:-8090}:8000"
+    environment:
+      SITE_CHECK_QGIS_SERVER_URL: http://qgis-server/ows/
+      SITE_CHECK_ALLOWED_ORIGINS: ${SITE_CHECK_ALLOWED_ORIGINS:-http://localhost:3000}
+    depends_on:
+      qgis-server:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
     restart: unless-stopped

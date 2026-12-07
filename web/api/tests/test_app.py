@@ -1,0 +1,186 @@
+"""La API delante de un QGIS Server falso (httpx.MockTransport)."""
+
+import json
+from collections.abc import Callable, Iterator
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from site_check_api.app import create_app
+from site_check_api.settings import MAX_BODY_BYTES, ApiSettings
+from site_check_server.handler import MAX_BODY_BYTES as SERVER_MAX_BODY_BYTES
+
+TEST_POLYGONS = Path(__file__).resolve().parents[3] / "data" / "test_polygons"
+INSIDE = (TEST_POLYGONS / "inside_very_high.geojson").read_bytes()
+BOWTIE = (TEST_POLYGONS / "invalid_self_intersection.geojson").read_bytes()
+SERVER_URL = "http://qgis.test/ows/"
+ORIGIN = "http://localhost:3000"
+RESULT = {"schema_version": 1, "layers": []}
+PDF = b"%PDF-1.7 fake"
+
+Handler = Callable[[httpx.Request], httpx.Response]
+
+
+class FakeServer:
+    """QGIS Server falso que guarda las peticiones que recibe."""
+
+    def __init__(self, handler: Handler) -> None:
+        self.requests: list[httpx.Request] = []
+        self._handler = handler
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        return self._handler(request)
+
+
+def _json_reply(status: int, payload: object) -> Handler:
+    return lambda _: httpx.Response(status, json=payload)
+
+
+def _pdf_reply(_: httpx.Request) -> httpx.Response:
+    return httpx.Response(200, content=PDF, headers={"Content-Type": "application/pdf"})
+
+
+def _client(server: FakeServer) -> Iterator[TestClient]:
+    settings = ApiSettings(qgis_server_url=SERVER_URL, allowed_origins=(ORIGIN,))
+    app = create_app(settings, transport=httpx.MockTransport(server))
+    with TestClient(app) as client:
+        yield client
+
+
+@pytest.fixture
+def ok_server() -> FakeServer:
+    return FakeServer(_json_reply(200, RESULT))
+
+
+@pytest.fixture
+def client(ok_server: FakeServer) -> Iterator[TestClient]:
+    yield from _client(ok_server)
+
+
+def test_analyze_forwards_the_polygon_and_returns_the_server_json(
+    client: TestClient, ok_server: FakeServer
+) -> None:
+    response = client.post("/api/analyze", content=INSIDE)
+
+    assert response.status_code == 200
+    assert response.json() == RESULT
+    (sent,) = ok_server.requests
+    assert sent.method == "POST"
+    assert sent.url.params["SERVICE"] == "SITECHECK"
+    assert sent.url.params["REQUEST"] == "Analyze"
+    assert sent.content == INSIDE
+
+
+def test_server_errors_reach_the_client_unchanged() -> None:
+    error = {"error": "OutOfRegionError", "message": "outside"}
+    for client in _client(FakeServer(_json_reply(422, error))):
+        response = client.post("/api/analyze", content=INSIDE)
+
+    assert response.status_code == 422
+    assert response.json() == error
+
+
+def test_invalid_polygon_is_rejected_without_calling_the_server(
+    client: TestClient, ok_server: FakeServer
+) -> None:
+    response = client.post("/api/analyze", content=BOWTIE)
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "InvalidGeometryError"
+    assert ok_server.requests == []
+
+
+def test_body_that_is_not_json_is_rejected(client: TestClient, ok_server: FakeServer) -> None:
+    response = client.post("/api/analyze", content=b"not json")
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "InvalidRequest"
+    assert ok_server.requests == []
+
+
+def test_json_that_is_not_an_object_is_rejected(client: TestClient) -> None:
+    response = client.post("/api/analyze", content=b"[1, 2]")
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "InvalidRequest"
+
+
+def test_body_over_the_limit_is_rejected(client: TestClient, ok_server: FakeServer) -> None:
+    response = client.post("/api/analyze", content=b" " * (MAX_BODY_BYTES + 1))
+
+    assert response.status_code == 413
+    assert response.json()["error"] == "RequestTooLarge"
+    assert ok_server.requests == []
+
+
+def test_api_limit_fits_in_the_server_limit() -> None:
+    assert MAX_BODY_BYTES <= SERVER_MAX_BODY_BYTES
+
+
+def test_report_returns_the_pdf_as_a_download() -> None:
+    server = FakeServer(_pdf_reply)
+    for client in _client(server):
+        response = client.post("/api/report", params={"name": "APN 0297/141"}, content=INSIDE)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.content == PDF
+    disposition = response.headers["content-disposition"]
+    assert disposition == 'attachment; filename="site-check-APN-0297-141.pdf"'
+    assert server.requests[0].url.params["REQUEST"] == "Report"
+    assert server.requests[0].url.params["NAME"] == "APN 0297/141"
+
+
+def test_report_without_name_uses_a_default_file_name() -> None:
+    for client in _client(FakeServer(_pdf_reply)):
+        response = client.post("/api/report", content=INSIDE)
+
+    assert response.headers["content-disposition"] == 'attachment; filename="site-check.pdf"'
+
+
+def test_unreachable_server_is_a_503() -> None:
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    for client in _client(FakeServer(refuse)):
+        response = client.post("/api/analyze", content=INSIDE)
+
+    assert response.status_code == 503
+    assert response.json()["error"] == "ServerUnavailable"
+
+
+def test_unexpected_server_reply_is_a_502() -> None:
+    def xml(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="<ServiceException/>", headers={"Content-Type": "text/xml"})
+
+    for client in _client(FakeServer(xml)):
+        response = client.post("/api/analyze", content=INSIDE)
+
+    assert response.status_code == 502
+    assert response.json()["error"] == "BadGateway"
+
+
+def test_health(client: TestClient) -> None:
+    response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_cors_allows_the_configured_origin(client: TestClient) -> None:
+    response = client.options(
+        "/api/analyze",
+        headers={"Origin": ORIGIN, "Access-Control-Request-Method": "POST"},
+    )
+
+    assert response.headers["access-control-allow-origin"] == ORIGIN
+
+
+def test_errors_are_json_objects(client: TestClient) -> None:
+    response = client.post("/api/analyze", content=b"not json")
+
+    assert isinstance(json.loads(response.content), dict)
+    assert response.headers["content-type"] == "application/json"

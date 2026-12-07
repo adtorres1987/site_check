@@ -1,4 +1,4 @@
-# Solo el núcleo y el servidor entran en la imagen; los datos se montan.
+# Solo el núcleo, el servidor y la API entran en las imágenes; los datos se montan.
 *
 !core/site_check_core/**
 !server/site_check_server/**
@@ -6,5 +6,8 @@
 !server/sitecheck.qgs
 !server/nginx/**
 !data/test_polygons/inside_very_high.geojson
+!pyproject.toml
+!README.md
+!web/api/site_check_api/**
 **/__pycache__
 **/*.py[cod]

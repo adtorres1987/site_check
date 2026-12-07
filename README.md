@@ -54,11 +54,24 @@ curl -X POST -H "Content-Type: application/json" \
 
 Errors come back as JSON (`{"error": ..., "message": ...}`): 400 for an invalid polygon or request, 422 for a polygon outside the county, 503 if the reference data is missing. The container is healthy once it can analyze a test polygon, so missing data shows up as unhealthy. Bodies are limited to 5 MiB (413). Set `SITE_CHECK_SERVER_PORT` to use a port other than 8089. The official image is amd64 only; on Apple Silicon Docker runs it under emulation. To check the server against the core: `SITE_CHECK_SERVER_URL=http://localhost:8089/ows/ pytest server/tests/test_service_http.py`.
 
+## Web API
+
+`web/api/` is a FastAPI app and the single entry point for clients. It checks that the body is a valid polygon (with the same core functions the server uses), then passes it to the `SITECHECK` service and returns the server's answer unchanged, so the web shows the same numbers as QGIS Server. `docker compose up` starts it next to the server.
+
+```bash
+curl -X POST --data-binary @data/test_polygons/inside_very_high.geojson \
+    http://localhost:8090/api/analyze                                       # JSON
+curl -X POST --data-binary @data/test_polygons/inside_very_high.geojson \
+    -o report.pdf "http://localhost:8090/api/report?name=APN%20029829534"   # PDF
+```
+
+Errors use the same JSON as the server: 400 invalid polygon or request (rejected before reaching the server), 413 over 5 MiB, 422 outside the county, 502 unexpected server reply, 503 server not responding. Settings: `SITE_CHECK_QGIS_SERVER_URL` (default `http://localhost:8089/ows/`), `SITE_CHECK_ALLOWED_ORIGINS` (CORS, comma-separated, default `http://localhost:3000`) and `SITE_CHECK_API_PORT` (default 8090). To run it outside Docker: `uvicorn site_check_api.app:app --app-dir web/api --reload`.
+
 ## Quality checks
 
 ```bash
 ruff check . && ruff format --check .
-mypy core scripts qgis_plugin server   # strict on core/
+mypy core scripts qgis_plugin server web/api   # strict on core/ and the API
 pytest                    # no network access needed
 ```
 
