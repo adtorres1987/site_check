@@ -15,6 +15,8 @@ export interface SiteCheck {
   status: Status;
   /** Cambia el terreno y descarta el resultado y el error anteriores. */
   chooseSite: (site: SiteInput) => void;
+  /** Quita el terreno, su resultado y el error; vuelve al estado inicial. */
+  clearSite: () => void;
   showError: (error: ApiErrorBody) => void;
   analyze: () => Promise<void>;
   downloadReport: (siteName: string) => Promise<void>;
@@ -29,13 +31,16 @@ export function useSiteCheck(apiUrl: string): SiteCheck {
   // Cada terreno nuevo invalida las respuestas que aún estén en camino.
   const siteVersion = useRef(0);
 
-  const chooseSite = useCallback((next: SiteInput) => {
+  const replaceSite = useCallback((next: SiteInput | null) => {
     siteVersion.current += 1;
     setSite(next);
     setResult(null);
     setError(null);
     setStatus("idle");
   }, []);
+
+  const chooseSite = useCallback((next: SiteInput) => replaceSite(next), [replaceSite]);
+  const clearSite = useCallback(() => replaceSite(null), [replaceSite]);
 
   const showError = useCallback((next: ApiErrorBody) => {
     setError(next);
@@ -65,5 +70,5 @@ export function useSiteCheck(apiUrl: string): SiteCheck {
     [site, apiUrl],
   );
 
-  return { site, result, error, status, chooseSite, showError, analyze, downloadReport };
+  return { site, result, error, status, chooseSite, clearSite, showError, analyze, downloadReport };
 }

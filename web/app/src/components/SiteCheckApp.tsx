@@ -38,6 +38,12 @@ export function SiteCheckApp() {
     if (polygon) check.chooseSite(siteFromPolygon(polygon));
   }
 
+  function handleClear() {
+    drawing.cancel();
+    check.clearSite();
+    setLayerId(null);
+  }
+
   async function handleUpload(file: File) {
     drawing.cancel();
     const outcome = await readSiteFile(file);
@@ -52,7 +58,13 @@ export function SiteCheckApp() {
           <h1>Site Check</h1>
           <p>Fire and flood hazard screening for sites in San Bernardino County, CA.</p>
         </header>
-        <SitePanel drawing={drawing} onFinish={handleFinish} onUpload={handleUpload} />
+        <SitePanel
+          drawing={drawing}
+          canClear={check.site !== null || check.error !== null}
+          onFinish={handleFinish}
+          onUpload={handleUpload}
+          onClear={handleClear}
+        />
         <AnalyzePanel
           hasSite={check.site !== null}
           hasResult={check.result !== null}

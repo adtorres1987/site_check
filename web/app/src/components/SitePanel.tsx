@@ -7,12 +7,15 @@ import { MIN_VERTICES } from "@/lib/drawing";
 
 interface SitePanelProps {
   drawing: Drawing;
+  /** Hay un terreno o un error que quitar. */
+  canClear: boolean;
   onFinish: () => void;
   onUpload: (file: File) => void;
+  onClear: () => void;
 }
 
 /** Elegir el terreno: dibujarlo en el mapa o subir un GeoJSON. */
-export function SitePanel({ drawing, onFinish, onUpload }: SitePanelProps) {
+export function SitePanel({ drawing, canClear, onFinish, onUpload, onClear }: SitePanelProps) {
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (file) onUpload(file);
@@ -45,6 +48,11 @@ export function SitePanel({ drawing, onFinish, onUpload }: SitePanelProps) {
             Upload GeoJSON
             <input type="file" accept=".geojson,.json,application/geo+json" onChange={handleFile} hidden />
           </label>
+          {canClear && (
+            <button type="button" className="secondary" onClick={onClear}>
+              Clear site
+            </button>
+          )}
         </div>
       )}
     </section>
