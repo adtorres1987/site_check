@@ -29,3 +29,33 @@ jobs:
 
       - name: Pytest
         run: pytest
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/app/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: ESLint
+        run: npx eslint .
+
+      - name: TypeScript
+        # `next typegen` crea los tipos de rutas (LayoutProps) que tsc necesita.
+        run: npm run typecheck
+
+      - name: Vitest
+        run: npx vitest run
+
+      - name: Build
+        run: npx next build

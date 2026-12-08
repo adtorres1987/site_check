@@ -67,12 +67,24 @@ curl -X POST --data-binary @data/test_polygons/inside_very_high.geojson \
 
 Errors use the same JSON as the server: 400 invalid polygon or request (rejected before reaching the server), 413 over 5 MiB, 422 outside the county, 502 unexpected server reply, 503 server not responding. Settings: `SITE_CHECK_QGIS_SERVER_URL` (default `http://localhost:8089/ows/`), `SITE_CHECK_ALLOWED_ORIGINS` (CORS, comma-separated, default `http://localhost:3000`) and `SITE_CHECK_API_PORT` (default 8090). To run it outside Docker: `uvicorn site_check_api.app:app --app-dir web/api --reload`.
 
+## Web app
+
+`web/app/` is a Next.js page with a MapLibre map. Draw the site by clicking on the map, or upload a GeoJSON file (any CRS it declares; EPSG:4326 if none). Then analyze it, see each layer's zones on the map in the same colors as the PDF, and download the PDF report. It talks only to the web API.
+
+```bash
+docker compose up -d --build        # QGIS Server + API on localhost:8090
+cd web/app && npm install && npm run dev   # http://localhost:3000
+```
+
+Settings: `NEXT_PUBLIC_SITE_CHECK_API_URL` (default `http://localhost:8090`) and `NEXT_PUBLIC_MAP_STYLE_URL` (default: OpenFreeMap's Positron basemap, no key needed). The API only accepts browser calls from the origins in `SITE_CHECK_ALLOWED_ORIGINS`.
+
 ## Quality checks
 
 ```bash
 ruff check . && ruff format --check .
 mypy core scripts qgis_plugin server web/api   # strict on core/ and the API
 pytest                    # no network access needed
+cd web/app && npm run lint && npm run typecheck && npm test
 ```
 
 The same checks run on every commit (pre-commit) and in GitHub Actions.

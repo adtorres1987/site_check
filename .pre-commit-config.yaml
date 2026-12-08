@@ -33,3 +33,9 @@ repos:
         language: system
         types: [python]
         pass_filenames: false
+      - id: web
+        name: eslint + tsc + vitest (web/app)
+        entry: bash -c 'cd web/app && npm run lint && npm run typecheck && npm test'
+        language: system
+        files: ^web/app/
+        pass_filenames: false
