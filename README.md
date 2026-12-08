@@ -67,6 +67,12 @@ curl -X POST --data-binary @data/test_polygons/inside_very_high.geojson \
 
 Errors use the same JSON as the server: 400 invalid polygon or request (rejected before reaching the server), 413 over 5 MiB, 422 outside the county, 502 unexpected server reply, 503 server not responding. Settings: `SITE_CHECK_QGIS_SERVER_URL` (default `http://localhost:8089/ows/`), `SITE_CHECK_ALLOWED_ORIGINS` (CORS, comma-separated, default `http://localhost:3000`) and `SITE_CHECK_API_PORT` (default 8090). To run it outside Docker: `uvicorn site_check_api.app:app --app-dir web/api --reload`.
 
+Integration tests send the 5 test polygons through the running API and compare each answer with `expected.json` and with the core run locally on `data/reference/`; they also check the out-of-county error, the 5 s limit and the PDF. They need the stack up and are skipped otherwise:
+
+```bash
+SITE_CHECK_API_URL=http://localhost:8090 pytest web/api/tests/test_integration.py
+```
+
 ## Web app
 
 `web/app/` is a Next.js page with a MapLibre map. Draw the site by clicking on the map, or upload a GeoJSON file (any CRS it declares; EPSG:4326 if none). Then analyze it, see each layer's zones on the map in the same colors as the PDF, and download the PDF report. It talks only to the web API.
