@@ -149,6 +149,25 @@ def test_parse_geojson_rejects_garbage() -> None:
         parse_geojson({"type": "Polygon", "coordinates": "nope"})
 
 
+@pytest.mark.parametrize(
+    ("data", "reason"),
+    [
+        ({**SQUARE, "crs": "EPSG:4326"}, "'crs'"),
+        ({**SQUARE, "crs": None}, "'crs'"),
+        ({**SQUARE, "crs": {"type": "name", "properties": "EPSG:4326"}}, "'crs'"),
+        ({**SQUARE, "crs": {"type": "name", "properties": {"name": 4326}}}, "'crs'"),
+        ({"type": "FeatureCollection", "features": {"a": 1}}, "'features'"),
+        ({"type": "FeatureCollection", "features": [1]}, "feature"),
+        ({"type": "Feature", "geometry": "nope"}, "geometry"),
+        ({"type": "Feature", "geometry": None}, "geometry"),
+    ],
+)
+def test_parse_geojson_rejects_malformed_members(data: dict[str, Any], reason: str) -> None:
+    """Regresión: estas entradas lanzaban AttributeError y colgaban QGIS Server."""
+    with pytest.raises(InvalidGeometryError, match=reason):
+        parse_geojson(data)
+
+
 def test_keep_polygonal_drops_lines_from_collections() -> None:
     collection = GeometryCollection([box(0, 0, 1, 1), LineString([(1, 1), (2, 2)])])
 

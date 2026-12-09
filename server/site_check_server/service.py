@@ -19,6 +19,7 @@ from site_check_server.handler import (
     ServiceResponse,
     SiteCheckRequest,
     handle_request,
+    internal_error_response,
     load_reference_data,
     unavailable_response,
 )
@@ -56,8 +57,15 @@ class SiteCheckService(QgsService):
         return bool(method == QgsServerRequest.Method.PostMethod)
 
     def executeRequest(self, request: Any, response: Any, project: Any) -> None:  # noqa: N802
-        """Atiende la petición y escribe código, tipo y cuerpo de la respuesta."""
-        reply = self._reply(request)
+        """Atiende la petición y escribe código, tipo y cuerpo de la respuesta.
+
+        Nunca deja escapar una excepción: QGIS Server se queda colgado si eso pasa.
+        """
+        try:
+            reply = self._reply(request)
+        except Exception:  # noqa: BLE001 (última red: el error se registra y se responde 500)
+            _LOG.exception("Unexpected error in the SITECHECK service")
+            reply = internal_error_response()
         response.setStatusCode(reply.status)
         response.setHeader("Content-Type", reply.content_type)
         response.write(QByteArray(reply.body))

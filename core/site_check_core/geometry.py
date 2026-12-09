@@ -106,18 +106,33 @@ def keep_polygonal(geometry: BaseGeometry) -> SiteGeometry | None:
 def _single_geometry(data: Mapping[str, Any]) -> Mapping[str, Any]:
     kind = data.get("type")
     if kind == "FeatureCollection":
-        features = data.get("features") or []
+        features = data.get("features", [])
+        if not isinstance(features, list):
+            raise InvalidGeometryError("'features' must be a list")
         if len(features) != 1:
             raise InvalidGeometryError(f"expected exactly one feature, got {len(features)}")
+        if not isinstance(features[0], Mapping):
+            raise InvalidGeometryError("the feature must be a JSON object")
         return _single_geometry(features[0])
     if kind == "Feature":
-        return data.get("geometry") or {}
+        geometry = data.get("geometry")
+        if not isinstance(geometry, Mapping):
+            raise InvalidGeometryError("the feature has no geometry object")
+        return geometry
     return data
 
 
 def _geojson_crs(data: Mapping[str, Any]) -> str:
-    name = data.get("crs", {}).get("properties", {}).get("name")
-    return _normalize_crs(name) if name else WEB_CRS
+    if "crs" not in data:
+        return WEB_CRS
+    crs = data["crs"]
+    properties = crs.get("properties") if isinstance(crs, Mapping) else None
+    name = properties.get("name") if isinstance(properties, Mapping) else None
+    if not isinstance(name, str) or not name:
+        raise InvalidGeometryError(
+            '\'crs\' must look like {"type": "name", "properties": {"name": "EPSG:2229"}}'
+        )
+    return _normalize_crs(name)
 
 
 def _normalize_crs(crs: str) -> str:

@@ -184,3 +184,33 @@ def test_errors_are_json_objects(client: TestClient) -> None:
 
     assert isinstance(json.loads(response.content), dict)
     assert response.headers["content-type"] == "application/json"
+
+
+def _crashing_server(_: httpx.Request) -> httpx.Response:
+    raise RuntimeError("unexpected bug")
+
+
+def test_unexpected_error_is_json_with_cors(caplog: pytest.LogCaptureFixture) -> None:
+    """Regresión: un 500 en texto y sin CORS hacía que la web dijera "no se pudo conectar"."""
+    for client in _client(FakeServer(_crashing_server)):
+        response = client.post("/api/analyze", content=INSIDE, headers={"Origin": ORIGIN})
+
+    assert response.status_code == 500
+    assert response.json() == {
+        "error": "InternalError",
+        "message": "The analysis failed unexpectedly. Please try again later.",
+    }
+    assert response.headers["access-control-allow-origin"] == ORIGIN
+    assert "unexpected bug" in caplog.text
+
+
+def test_malformed_crs_is_a_clear_400(client: TestClient, ok_server: FakeServer) -> None:
+    """Regresión: `crs` como texto daba 500 en la API."""
+    site = json.loads(INSIDE)
+    site["crs"] = "EPSG:4326"
+
+    response = client.post("/api/analyze", content=json.dumps(site))
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "InvalidGeometryError"
+    assert ok_server.requests == []

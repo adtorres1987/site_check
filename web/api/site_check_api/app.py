@@ -8,8 +8,9 @@ Rutas:
     GET  /api/health           La API está viva.
 """
 
+import logging
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from http import HTTPStatus
 from typing import Annotated
@@ -19,13 +20,14 @@ from fastapi import FastAPI, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from site_check_api.errors import ApiError
+from site_check_api.errors import INTERNAL_ERROR, ApiError
 from site_check_api.qgis_client import QgisServerClient, ServerReply
 from site_check_api.settings import QGIS_SERVER_TIMEOUT_S, ApiSettings, settings_from_env
 from site_check_api.validation import check_body_size, validate_site_body
 
 REPORT_FILE_PREFIX = "site-check"
 _UNSAFE_FILE_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
+_LOG = logging.getLogger(__name__)
 
 
 def create_app(
@@ -49,6 +51,8 @@ def create_app(
             yield
 
     app = FastAPI(title="Site Check API", lifespan=lifespan)
+    # Antes que CORS, para quedar por dentro: así el 500 también lleva las cabeceras CORS.
+    app.middleware("http")(_internal_error_as_json)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.allowed_origins),
@@ -102,6 +106,16 @@ def _forward(reply: ServerReply) -> Response:
 def _file_name(site_name: str) -> str:
     slug = _UNSAFE_FILE_CHARS.sub("-", site_name).strip("-")
     return f"{REPORT_FILE_PREFIX}-{slug}.pdf" if slug else f"{REPORT_FILE_PREFIX}.pdf"
+
+
+async def _internal_error_as_json(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    try:
+        return await call_next(request)
+    except Exception:  # noqa: BLE001 (última red: el error se registra y se responde 500)
+        _LOG.exception("Unexpected error in %s %s", request.method, request.url.path)
+        return JSONResponse(INTERNAL_ERROR.payload(), status_code=INTERNAL_ERROR.status)
 
 
 async def _api_error_response(_: Request, error: ApiError) -> JSONResponse:

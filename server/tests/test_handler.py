@@ -150,3 +150,29 @@ def test_missing_manifest_is_service_unavailable(tmp_path: Path) -> None:
 
     assert response.status == 503
     assert _json(response)["error"] == "LayerUnavailableError"
+
+
+class _BrokenSource:
+    """Fuente que falla con un error que el núcleo no espera."""
+
+    def region_boundary(self) -> Any:
+        raise RuntimeError("disk on fire")
+
+    def zones_intersecting(self, layer: Any, area: Any) -> list[Any]:
+        raise RuntimeError("disk on fire")
+
+
+def test_unexpected_error_is_a_json_500_and_is_logged(
+    data: ReferenceData, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Regresión: una excepción sin capturar dejaba QGIS Server colgado."""
+    broken = ReferenceData(registry=data.registry, source=_BrokenSource())
+
+    response = _call(broken, "Analyze", _polygon("inside_very_high.geojson"))
+
+    assert response.status == 500
+    assert _json(response) == {
+        "error": "InternalError",
+        "message": "The analysis failed unexpectedly. Please try again later.",
+    }
+    assert "disk on fire" in caplog.text

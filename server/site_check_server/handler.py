@@ -6,6 +6,7 @@ levantar QGIS Server.
 """
 
 import json
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -34,6 +35,12 @@ DEFAULT_SITE_NAME = "Site"
 MANIFEST_FILE_NAME = "manifest.json"
 MAX_BODY_BYTES = 5 * 1024 * 1024
 """Tamaño máximo del cuerpo (5 MiB): sobra para el polígono de un terreno."""
+INTERNAL_ERROR = {
+    "error": "InternalError",
+    "message": "The analysis failed unexpectedly. Please try again later.",
+}
+"""Respuesta a un error inesperado; el detalle va al log, no al cliente."""
+_LOG = logging.getLogger(__name__)
 
 _ERROR_STATUS: dict[type[SiteCheckError], HTTPStatus] = {
     InvalidGeometryError: HTTPStatus.BAD_REQUEST,
@@ -111,7 +118,18 @@ def handle_request(
 
     Returns:
         La respuesta, también en caso de error (JSON con `error` y `message`).
+        Nunca lanza: una excepción sin capturar deja QGIS Server colgado.
     """
+    try:
+        return _handle(request, data, generated_at)
+    except Exception:  # noqa: BLE001 (última red: el error se registra y se responde 500)
+        _LOG.exception("Unexpected error in SITECHECK %s", request.name)
+        return internal_error_response()
+
+
+def _handle(
+    request: SiteCheckRequest, data: ReferenceData, generated_at: datetime
+) -> ServiceResponse:
     try:
         render = _renderer(request, generated_at)
         result = _analyze(request.body, data)
@@ -132,6 +150,11 @@ def unavailable_response(error: SiteCheckError) -> ServiceResponse:
         Una respuesta 503 con el error en JSON.
     """
     return _error_response(HTTPStatus.SERVICE_UNAVAILABLE, error_to_dict(error))
+
+
+def internal_error_response() -> ServiceResponse:
+    """Respuesta 500 en JSON para un error inesperado, sin detalles internos."""
+    return _error_response(HTTPStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR)
 
 
 def _renderer(

@@ -26,3 +26,11 @@ class ApiError(Exception):
     def payload(self) -> dict[str, str]:
         """Cuerpo JSON de la respuesta."""
         return {"error": self.code, "message": str(self)}
+
+
+INTERNAL_ERROR = ApiError(
+    HTTPStatus.INTERNAL_SERVER_ERROR,
+    "InternalError",
+    "The analysis failed unexpectedly. Please try again later.",
+)
+"""Respuesta a un error inesperado (mismo texto que el servidor); el detalle va al log."""

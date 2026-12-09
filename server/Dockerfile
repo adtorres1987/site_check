@@ -14,6 +14,7 @@ RUN apt-get update \
 COPY core/site_check_core /opt/site_check/site_check_core
 COPY server/site_check_server /io/plugins/site_check_server
 COPY server/start.sh /usr/local/bin/site-check-start.sh
+COPY server/healthcheck.sh /usr/local/bin/site-check-healthcheck.sh
 COPY server/sitecheck.qgs /opt/site_check/sitecheck.qgs
 COPY server/nginx/site-check.conf /etc/nginx/qgis.d/site-check.conf
 # Polígono que usa el healthcheck de docker-compose.yml.
