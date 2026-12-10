@@ -11,7 +11,7 @@ import shapely
 from shapely.geometry import Polygon
 from shapely.geometry.base import BaseGeometry
 
-from site_check_core.errors import OutOfRegionError
+from site_check_core.errors import OutOfRegionError, SiteTooLargeError
 from site_check_core.geometry import (
     SiteGeometry,
     SiteInput,
@@ -19,7 +19,7 @@ from site_check_core.geometry import (
     prepare_site_geometry,
 )
 from site_check_core.layers import LayerInfo, LayerRegistry
-from site_check_core.settings import REGION_OUTSIDE_TOLERANCE_PCT
+from site_check_core.settings import REGION_OUTSIDE_TOLERANCE_PCT, max_site_area_m2
 from site_check_core.sources import HazardZone, ReferenceLayerSource
 
 FULL_PCT = 100.0
@@ -86,10 +86,12 @@ def analyze_site(
 
     Raises:
         InvalidGeometryError: Si el polígono es inválido.
+        SiteTooLargeError: Si el terreno supera el área máxima (antes de leer capas).
         OutOfRegionError: Si el terreno queda fuera de la región.
         LayerUnavailableError: Si una capa no se puede leer.
     """
     geometry = prepare_site_geometry(site.geometry, site.crs)
+    check_site_area(geometry, max_site_area_m2())
     check_in_region(geometry, source.region_boundary(), registry.region_name)
     layers = tuple(
         _analyze_layer(geometry, layer, source.zones_intersecting(layer, geometry))
@@ -101,6 +103,20 @@ def analyze_site(
         region_name=registry.region_name,
         layers=layers,
     )
+
+
+def check_site_area(site: BaseGeometry, max_area_m2: float) -> None:
+    """Comprueba que el terreno no supere el área máxima.
+
+    Args:
+        site: Terreno en un CRS métrico de igual área.
+        max_area_m2: Área máxima en m² (ver `settings.max_site_area_m2`).
+
+    Raises:
+        SiteTooLargeError: Si el área del terreno es mayor que `max_area_m2`.
+    """
+    if site.area > max_area_m2:
+        raise SiteTooLargeError(site.area, max_area_m2)
 
 
 def check_in_region(site: BaseGeometry, region: BaseGeometry, region_name: str) -> None:

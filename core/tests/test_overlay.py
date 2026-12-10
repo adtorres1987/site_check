@@ -6,11 +6,11 @@ import pytest
 from shapely.geometry import box
 from shapely.geometry.base import BaseGeometry
 
-from site_check_core.errors import InvalidGeometryError, OutOfRegionError
+from site_check_core.errors import InvalidGeometryError, OutOfRegionError, SiteTooLargeError
 from site_check_core.geometry import SiteInput
 from site_check_core.layers import REGION_LAYER_ID, LayerInfo, LayerRegistry
-from site_check_core.overlay import analyze_site, calculate_affected_area_pct
-from site_check_core.settings import AREA_CRS
+from site_check_core.overlay import analyze_site, calculate_affected_area_pct, check_site_area
+from site_check_core.settings import AREA_CRS, MAX_SITE_AREA_ENV
 from site_check_core.sources import HazardZone
 
 
@@ -161,3 +161,24 @@ def test_invalid_site_raises_before_reading_layers() -> None:
 
     with pytest.raises(InvalidGeometryError):
         analyze_site(_site(ring_line), FakeSource(), REGISTRY)
+
+
+def test_site_at_the_area_limit_is_accepted() -> None:
+    check_site_area(box(0, 0, 10, 10), max_area_m2=100.0)
+
+
+def test_site_over_the_area_limit_raises() -> None:
+    with pytest.raises(SiteTooLargeError) as caught:
+        check_site_area(box(0, 0, 10, 11), max_area_m2=100.0)
+
+    assert caught.value.area_m2 == pytest.approx(110.0)
+
+
+def test_large_site_raises_before_reading_the_region_or_layers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(MAX_SITE_AREA_ENV, "0.0001")  # 100 m²
+    far_away = FakeSource(region=box(5000, 5000, 5001, 5001))
+
+    with pytest.raises(SiteTooLargeError):
+        analyze_site(_site(box(0, 0, 20, 20)), far_away, REGISTRY)

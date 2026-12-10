@@ -5,12 +5,13 @@ from site_check_core.errors import (
     LayerUnavailableError,
     OutOfRegionError,
     SiteCheckError,
+    SiteTooLargeError,
 )
 
 
 @pytest.mark.parametrize(
     "error_type",
-    [InvalidGeometryError, OutOfRegionError, LayerUnavailableError],
+    [InvalidGeometryError, OutOfRegionError, LayerUnavailableError, SiteTooLargeError],
 )
 def test_domain_errors_share_a_common_base(error_type: type[SiteCheckError]) -> None:
     assert issubclass(error_type, SiteCheckError)
@@ -43,3 +44,11 @@ def test_layer_unavailable_error_names_the_layer_and_cause() -> None:
 def test_domain_errors_can_be_caught_by_base_type() -> None:
     with pytest.raises(SiteCheckError):
         raise LayerUnavailableError(layer_id="nfhl", cause="timeout")
+
+
+def test_site_too_large_error_gives_both_areas_in_km2() -> None:
+    error = SiteTooLargeError(area_m2=120_400_000.0, max_area_m2=50_000_000.0)
+
+    assert error.area_m2 == 120_400_000.0
+    assert error.max_area_m2 == 50_000_000.0
+    assert str(error) == "The site is 120.4 km², larger than the 50 km² maximum"

@@ -5,6 +5,8 @@ puedan capturar los errores del núcleo con un solo `except` y traducirlos a su
 propio formato (mensaje en QGIS, código HTTP, etc.).
 """
 
+from site_check_core.settings import M2_PER_KM2
+
 
 class SiteCheckError(Exception):
     """Base de todos los errores de dominio del núcleo."""
@@ -62,3 +64,26 @@ class LayerUnavailableError(SiteCheckError):
         super().__init__(f"Reference layer '{layer_id}' is unavailable: {cause}")
         self.layer_id = layer_id
         self.cause = cause
+
+
+class SiteTooLargeError(SiteCheckError):
+    """El terreno supera el área máxima que se analiza.
+
+    Attributes:
+        area_m2: Área del terreno en m².
+        max_area_m2: Área máxima permitida en m².
+    """
+
+    def __init__(self, area_m2: float, max_area_m2: float) -> None:
+        """Crea el error.
+
+        Args:
+            area_m2: Área del terreno en m².
+            max_area_m2: Área máxima permitida en m².
+        """
+        super().__init__(
+            f"The site is {area_m2 / M2_PER_KM2:.1f} km², "
+            f"larger than the {max_area_m2 / M2_PER_KM2:g} km² maximum"
+        )
+        self.area_m2 = area_m2
+        self.max_area_m2 = max_area_m2

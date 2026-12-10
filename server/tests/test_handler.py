@@ -9,6 +9,7 @@ from pypdf import PdfReader
 
 from site_check_core.errors import LayerUnavailableError
 from site_check_core.serialize import RESULT_SCHEMA_VERSION
+from site_check_core.settings import MAX_SITE_AREA_ENV
 from site_check_server.handler import (
     JSON_CONTENT_TYPE,
     MAX_BODY_BYTES,
@@ -176,3 +177,17 @@ def test_unexpected_error_is_a_json_500_and_is_logged(
         "message": "The analysis failed unexpectedly. Please try again later.",
     }
     assert "disk on fire" in caplog.text
+
+
+def test_site_over_the_area_limit_is_422(
+    data: ReferenceData, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(MAX_SITE_AREA_ENV, "0.1")  # el polígono de prueba mide 0.16 km²
+
+    response = _call(data, "Analyze", _polygon("inside_very_high.geojson"))
+
+    assert response.status == 422
+    assert _json(response) == {
+        "error": "SiteTooLargeError",
+        "message": "The site is 0.2 km², larger than the 0.1 km² maximum",
+    }

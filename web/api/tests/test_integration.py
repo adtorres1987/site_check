@@ -50,6 +50,14 @@ SAN_FRANCISCO = {
     ],
 }
 
+LARGE_SITE = {
+    "type": "Polygon",
+    "coordinates": [
+        [[-117.3, 34.2], [-117.2, 34.2], [-117.2, 34.3], [-117.3, 34.3], [-117.3, 34.2]]
+    ],
+}
+"""Unos 102 km² en las montañas de San Bernardino: más que el máximo de 50 km²."""
+
 pytestmark = pytest.mark.skipif(not API_URL, reason="SITE_CHECK_API_URL is not set")
 
 
@@ -143,6 +151,16 @@ def test_site_outside_the_county_is_a_clear_error() -> None:
     error = json.loads(payload)
     assert error["error"] == "OutOfRegionError"
     assert error["message"]
+
+
+def test_site_over_the_area_limit_is_a_clear_error() -> None:
+    status, content_type, payload = _post("/api/analyze", json.dumps(LARGE_SITE).encode())
+
+    assert status == 422
+    assert content_type == "application/json"
+    error = json.loads(payload)
+    assert error["error"] == "SiteTooLargeError"
+    assert "50 km² maximum" in error["message"]
 
 
 @pytest.mark.parametrize("name", NUMERIC_CASES)

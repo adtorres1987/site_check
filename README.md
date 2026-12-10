@@ -52,7 +52,7 @@ curl -X POST -H "Content-Type: application/json" \
 # REQUEST=Report&NAME=<title> returns the PDF instead
 ```
 
-Errors come back as JSON (`{"error": ..., "message": ...}`): 400 for an invalid polygon or request, 422 for a polygon outside the county, 503 if the reference data is missing, 500 (`InternalError`, details only in the log) for anything unexpected. The container is healthy once it can analyze a test polygon, so missing data shows up as unhealthy; after 3 failed checks in a row (about 90 s) the health check restarts QGIS Server. Bodies are limited to 5 MiB (413). Set `SITE_CHECK_SERVER_PORT` to use a port other than 8089. The official image is amd64 only; on Apple Silicon Docker runs it under emulation. To check the server against the core: `SITE_CHECK_SERVER_URL=http://localhost:8089/ows/ pytest server/tests/test_service_http.py`.
+Errors come back as JSON (`{"error": ..., "message": ...}`): 400 for an invalid polygon or request, 422 for a polygon outside the county or larger than the maximum site area (50 km², about 12,350 acres; set `SITE_CHECK_MAX_SITE_AREA_KM2` to change it), 503 if the reference data is missing, 500 (`InternalError`, details only in the log) for anything unexpected. The container is healthy once it can analyze a test polygon, so missing data shows up as unhealthy; after 3 failed checks in a row (about 90 s) the health check restarts QGIS Server. Bodies are limited to 5 MiB (413). Set `SITE_CHECK_SERVER_PORT` to use a port other than 8089. The official image is amd64 only; on Apple Silicon Docker runs it under emulation. To check the server against the core: `SITE_CHECK_SERVER_URL=http://localhost:8089/ows/ pytest server/tests/test_service_http.py`.
 
 ## Web API
 
@@ -65,7 +65,7 @@ curl -X POST --data-binary @data/test_polygons/inside_very_high.geojson \
     -o report.pdf "http://localhost:8090/api/report?name=APN%20029829534"   # PDF
 ```
 
-Errors use the same JSON as the server: 400 invalid polygon or request (rejected before reaching the server), 413 over 5 MiB, 422 outside the county, 500 unexpected error, 502 unexpected server reply, 503 server not responding. Every error, 500 included, carries the CORS headers, so the browser can show it. Settings: `SITE_CHECK_QGIS_SERVER_URL` (default `http://localhost:8089/ows/`), `SITE_CHECK_ALLOWED_ORIGINS` (CORS, comma-separated, default `http://localhost:3000`) and `SITE_CHECK_API_PORT` (default 8090). To run it outside Docker: `uvicorn site_check_api.app:app --app-dir web/api --reload`.
+Errors use the same JSON as the server: 400 invalid polygon or request (rejected before reaching the server), 413 over 5 MiB, 422 outside the county or over 50 km², 500 unexpected error, 502 unexpected server reply, 503 server not responding. Every error, 500 included, carries the CORS headers, so the browser can show it. Settings: `SITE_CHECK_QGIS_SERVER_URL` (default `http://localhost:8089/ows/`), `SITE_CHECK_ALLOWED_ORIGINS` (CORS, comma-separated, default `http://localhost:3000`) and `SITE_CHECK_API_PORT` (default 8090). To run it outside Docker: `uvicorn site_check_api.app:app --app-dir web/api --reload`.
 
 Integration tests send the 5 test polygons through the running API and compare each answer with `expected.json` and with the core run locally on `data/reference/`; they also check the out-of-county error, the 5 s limit and the PDF. They need the stack up and are skipped otherwise:
 
