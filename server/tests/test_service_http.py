@@ -24,9 +24,8 @@ from site_check_core.geometry import parse_geojson
 from site_check_core.layers import LayerRegistry, load_manifest
 from site_check_core.overlay import analyze_site
 from site_check_core.serialize import error_to_dict, result_to_dict
-from site_check_core.settings import reference_data_dir
+from site_check_core.settings import MAX_BODY_BYTES, reference_data_dir
 from site_check_core.sources import GeoPackageLayerSource
-from site_check_server.handler import MAX_BODY_BYTES
 
 SERVER_URL = os.environ.get("SITE_CHECK_SERVER_URL", "")
 TEST_POLYGONS = Path(__file__).resolve().parents[2] / "data" / "test_polygons"

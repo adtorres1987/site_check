@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from site_check_server.handler import MAX_BODY_BYTES
+from site_check_core.settings import MAX_BODY_BYTES
 
 NGINX_CONF = Path(__file__).resolve().parents[1] / "nginx" / "site-check.conf"
 UNIT_BYTES = {"": 1, "k": 1024, "m": 1024**2}

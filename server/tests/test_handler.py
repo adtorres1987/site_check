@@ -9,10 +9,9 @@ from pypdf import PdfReader
 
 from site_check_core.errors import LayerUnavailableError
 from site_check_core.serialize import RESULT_SCHEMA_VERSION
-from site_check_core.settings import MAX_SITE_AREA_ENV
+from site_check_core.settings import MAX_BODY_BYTES, MAX_SITE_AREA_ENV
 from site_check_server.handler import (
     JSON_CONTENT_TYPE,
-    MAX_BODY_BYTES,
     PDF_CONTENT_TYPE,
     ReferenceData,
     ServiceResponse,

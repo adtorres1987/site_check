@@ -11,8 +11,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from site_check_api.app import create_app
-from site_check_api.settings import MAX_BODY_BYTES, ApiSettings
-from site_check_server.handler import MAX_BODY_BYTES as SERVER_MAX_BODY_BYTES
+from site_check_api.settings import ApiSettings
+from site_check_core.settings import MAX_BODY_BYTES
 
 TEST_POLYGONS = Path(__file__).resolve().parents[3] / "data" / "test_polygons"
 INSIDE = (TEST_POLYGONS / "inside_very_high.geojson").read_bytes()
@@ -116,10 +116,6 @@ def test_body_over_the_limit_is_rejected(client: TestClient, ok_server: FakeServ
     assert response.status_code == 413
     assert response.json()["error"] == "RequestTooLarge"
     assert ok_server.requests == []
-
-
-def test_api_limit_fits_in_the_server_limit() -> None:
-    assert MAX_BODY_BYTES <= SERVER_MAX_BODY_BYTES
 
 
 def test_report_returns_the_pdf_as_a_download() -> None:

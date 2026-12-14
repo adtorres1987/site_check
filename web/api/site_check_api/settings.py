@@ -15,8 +15,6 @@ DEFAULT_ALLOWED_ORIGINS = ("http://localhost:3000",)
 
 QGIS_SERVER_TIMEOUT_S = 30.0
 """Espera máxima a QGIS Server; un terreno típico tarda menos de 1 s."""
-MAX_BODY_BYTES = 5 * 1024 * 1024
-"""Tamaño máximo del polígono (5 MiB), el mismo que acepta el servicio SITECHECK."""
 
 
 @dataclass(frozen=True)

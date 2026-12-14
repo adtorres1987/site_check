@@ -24,6 +24,9 @@ REGION_OUTSIDE_TOLERANCE_PCT = 1.0
 
 M2_PER_KM2 = 1_000_000.0
 
+MAX_BODY_BYTES = 5 * 1024 * 1024
+"""Tamaño máximo del cuerpo de una petición (5 MiB): sobra para el polígono de un terreno."""
+
 DEFAULT_MAX_SITE_AREA_KM2 = 50.0
 """Área máxima de un terreno (50 km², unas 12,350 acres): cubre proyectos solares grandes."""
 

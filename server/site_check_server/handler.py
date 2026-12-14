@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any
 
 from site_check_core.errors import (
     InvalidGeometryError,
@@ -24,6 +23,13 @@ from site_check_core.errors import (
 from site_check_core.geometry import parse_geojson
 from site_check_core.layers import LayerRegistry, load_manifest
 from site_check_core.overlay import SiteCheckResult, analyze_site
+from site_check_core.payload import (
+    INVALID_REQUEST,
+    REQUEST_TOO_LARGE,
+    PayloadError,
+    check_body_size,
+    load_json_object,
+)
 from site_check_core.report import build_report
 from site_check_core.serialize import error_to_dict, result_to_dict
 from site_check_core.sources import GeoPackageLayerSource, ReferenceLayerSource
@@ -34,14 +40,17 @@ JSON_CONTENT_TYPE = "application/json"
 PDF_CONTENT_TYPE = "application/pdf"
 DEFAULT_SITE_NAME = "Site"
 MANIFEST_FILE_NAME = "manifest.json"
-MAX_BODY_BYTES = 5 * 1024 * 1024
-"""Tamaño máximo del cuerpo (5 MiB): sobra para el polígono de un terreno."""
 INTERNAL_ERROR = {
     "error": "InternalError",
     "message": "The analysis failed unexpectedly. Please try again later.",
 }
 """Respuesta a un error inesperado; el detalle va al log, no al cliente."""
 _LOG = logging.getLogger(__name__)
+
+_PAYLOAD_STATUS = {
+    INVALID_REQUEST: HTTPStatus.BAD_REQUEST,
+    REQUEST_TOO_LARGE: HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+}
 
 _ERROR_STATUS: dict[type[SiteCheckError], HTTPStatus] = {
     InvalidGeometryError: HTTPStatus.BAD_REQUEST,
@@ -178,28 +187,12 @@ def _renderer(
 
 
 def _analyze(body: bytes, data: ReferenceData) -> SiteCheckResult:
-    if len(body) > MAX_BODY_BYTES:
-        raise _RequestError(
-            HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
-            "RequestTooLarge",
-            f"The request body is larger than {MAX_BODY_BYTES} bytes.",
-        )
-    site = parse_geojson(_json_object(body))
-    return analyze_site(site, data.source, data.registry)
-
-
-def _json_object(body: bytes) -> dict[str, Any]:
     try:
-        payload = json.loads(body)
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise _RequestError(
-            HTTPStatus.BAD_REQUEST, "InvalidRequest", f"The body is not valid JSON: {error}"
-        ) from error
-    if not isinstance(payload, dict):
-        raise _RequestError(
-            HTTPStatus.BAD_REQUEST, "InvalidRequest", "The body must be a GeoJSON object."
-        )
-    return payload
+        check_body_size(len(body))
+        payload = load_json_object(body)
+    except PayloadError as error:
+        raise _RequestError(_PAYLOAD_STATUS[error.code], error.code, str(error)) from error
+    return analyze_site(parse_geojson(payload), data.source, data.registry)
 
 
 def _status_for(error: SiteCheckError) -> HTTPStatus:
