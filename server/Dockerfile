@@ -3,7 +3,8 @@
 # (`docker compose up -d --build`), que monta los datos en /data/reference (solo lectura).
 #
 # La imagen oficial solo existe para amd64; en Apple Silicon corre emulada.
-FROM qgis/qgis-server:4.4
+# Fijada por digest: cambiar de imagen es una decisión explícita (docker pull + nuevo digest).
+FROM qgis/qgis-server:4.4@sha256:94f0e5132aa2d5146d1784b496cebf5f2304cc5484e2b82a73094e5d3c400ff9
 
 # Mismas versiones que trae QGIS 4.0.3 en Mac: shapely 2.1.2, pyogrio 0.12.1
 # (pyproj 3.7.2 y PROJ 9.7.1 ya vienen en la imagen).

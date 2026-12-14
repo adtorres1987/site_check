@@ -38,6 +38,8 @@ dev = [
     "pandas-stubs",
     "types-shapely",
     "pypdf>=5",
+    # Gestiona el entorno desde uv.lock (`uv sync --extra dev`); en el lock para que uv sync lo conserve.
+    "uv>=0.13",
 ]
 
 [tool.setuptools.packages.find]

@@ -124,4 +124,8 @@ async def _api_error_response(_: Request, error: ApiError) -> JSONResponse:
     return JSONResponse(error.payload(), status_code=error.status)
 
 
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+
+# Punto de entrada de uvicorn: sin esto, los avisos de la API salen sin fecha ni nivel.
+logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
 app = create_app()

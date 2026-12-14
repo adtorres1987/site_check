@@ -12,12 +12,17 @@ Draw or upload a polygon (a parcel or a project footprint) and Site Check overla
 
 Requires Python 3.12 or newer (QGIS 4 ships with Python 3.12).
 
+Dependencies are pinned in `uv.lock`. `uv` itself is a dev dependency, so it is installed with pip once and then kept by the lock:
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install uv
+uv sync --extra dev      # installs exactly what uv.lock says
 pre-commit install
 ```
+
+After changing dependencies in `pyproject.toml`, run `uv lock` and commit `uv.lock`. The API image installs from the lock, and the QGIS Server image is pinned by digest in `server/Dockerfile`.
 
 ## Reference data
 

@@ -139,7 +139,7 @@ def test_report_without_name_uses_a_default_file_name() -> None:
     assert response.headers["content-disposition"] == 'attachment; filename="site-check.pdf"'
 
 
-def test_unreachable_server_is_a_503() -> None:
+def test_unreachable_server_is_a_503(caplog: pytest.LogCaptureFixture) -> None:
     def refuse(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("connection refused", request=request)
 
@@ -148,9 +148,11 @@ def test_unreachable_server_is_a_503() -> None:
 
     assert response.status_code == 503
     assert response.json()["error"] == "ServerUnavailable"
+    assert "QGIS Server is not reachable" in caplog.text
+    assert "connection refused" in caplog.text
 
 
-def test_unexpected_server_reply_is_a_502() -> None:
+def test_unexpected_server_reply_is_a_502(caplog: pytest.LogCaptureFixture) -> None:
     def xml(_: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text="<ServiceException/>", headers={"Content-Type": "text/xml"})
 
@@ -159,6 +161,27 @@ def test_unexpected_server_reply_is_a_502() -> None:
 
     assert response.status_code == 502
     assert response.json()["error"] == "BadGateway"
+    assert "QGIS Server replied 200 with 'text/xml'" in caplog.text
+
+
+def test_server_failure_is_forwarded_and_logged(caplog: pytest.LogCaptureFixture) -> None:
+    error = {"error": "LayerUnavailableError", "message": "Reference layer 'fhsz_sra' is gone"}
+    for client in _client(FakeServer(_json_reply(503, error))):
+        response = client.post("/api/analyze", content=INSIDE)
+
+    assert response.status_code == 503
+    assert response.json() == error
+    assert "QGIS Server replied 503" in caplog.text
+    assert "fhsz_sra" in caplog.text
+
+
+def test_client_errors_are_not_logged(caplog: pytest.LogCaptureFixture) -> None:
+    error = {"error": "OutOfRegionError", "message": "outside"}
+    for client in _client(FakeServer(_json_reply(422, error))):
+        client.post("/api/analyze", content=INSIDE)
+        client.post("/api/analyze", content=b"not json")
+
+    assert [r for r in caplog.records if r.name.startswith("site_check_api")] == []
 
 
 def test_health(client: TestClient) -> None:

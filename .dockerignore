@@ -8,6 +8,7 @@
 !server/nginx/**
 !data/test_polygons/inside_very_high.geojson
 !pyproject.toml
+!uv.lock
 !README.md
 !web/api/site_check_api/**
 **/__pycache__
