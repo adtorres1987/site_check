@@ -1,8 +1,8 @@
-"""Servicio SITECHECK de QGIS Server: traduce entre QGIS y `handler`.
+"""SITECHECK service of QGIS Server: it translates between QGIS and `handler`.
 
-Uso: `POST /ows/?SERVICE=SITECHECK&REQUEST=Analyze` (JSON) o `REQUEST=Report`
-(PDF, con `NAME` opcional), con el polígono en GeoJSON como cuerpo. Las capas
-de referencia viven en el servidor; no hace falta `MAP`.
+Usage: `POST /ows/?SERVICE=SITECHECK&REQUEST=Analyze` (JSON) or `REQUEST=Report`
+(PDF, with an optional `NAME`), with the GeoJSON polygon as the body. The reference
+layers live on the server; `MAP` is not needed.
 """
 
 import logging
@@ -30,14 +30,14 @@ _LOG = logging.getLogger(__name__)
 
 
 class SiteCheckService(QgsService):
-    """Servicio de QGIS Server que analiza un terreno con `site_check_core`."""
+    """QGIS Server service that analyzes a site with `site_check_core`."""
 
     def __init__(self, reference_dir: Path, server_iface: Any) -> None:
-        """Crea el servicio; las capas se cargan en la primera petición.
+        """Create the service; the layers load on the first request.
 
         Args:
-            reference_dir: Carpeta con `manifest.json` y los GeoPackage.
-            server_iface: `QgsServerInterface`, para leer el cuerpo del POST.
+            reference_dir: Folder with `manifest.json` and the GeoPackages.
+            server_iface: `QgsServerInterface`, to read the POST body.
         """
         super().__init__()
         self._reference_dir = reference_dir
@@ -45,25 +45,25 @@ class SiteCheckService(QgsService):
         self._data: ReferenceData | None = None
 
     def name(self) -> str:
-        """Valor de `SERVICE` que atiende este servicio."""
+        """`SERVICE` value this service handles."""
         return SERVICE_NAME
 
     def version(self) -> str:
-        """Versión del servicio."""
+        """Service version."""
         return SERVICE_VERSION
 
-    def allowMethod(self, method: Any) -> bool:  # noqa: N802 (nombre exigido por QGIS)
-        """Solo acepta POST: el polígono va en el cuerpo."""
+    def allowMethod(self, method: Any) -> bool:  # noqa: N802 (name required by QGIS)
+        """Accept only POST: the polygon goes in the body."""
         return bool(method == QgsServerRequest.Method.PostMethod)
 
     def executeRequest(self, request: Any, response: Any, project: Any) -> None:  # noqa: N802
-        """Atiende la petición y escribe código, tipo y cuerpo de la respuesta.
+        """Handle the request and write the response status, type and body.
 
-        Nunca deja escapar una excepción: QGIS Server se queda colgado si eso pasa.
+        It never lets an exception escape: QGIS Server hangs if that happens.
         """
         try:
             reply = self._reply(request)
-        except Exception:  # noqa: BLE001 (última red: el error se registra y se responde 500)
+        except Exception:  # noqa: BLE001 (last resort: the error is logged and a 500 is returned)
             _LOG.exception("Unexpected error in the SITECHECK service")
             reply = internal_error_response()
         response.setStatusCode(reply.status)
@@ -84,9 +84,9 @@ class SiteCheckService(QgsService):
         return handle_request(site_request, data, datetime.now(UTC))
 
     def _post_body(self) -> bytes:
-        # El `request` que llega a un servicio en Python es una copia de la clase
-        # base: pierde el cuerpo de FastCGI y `request.data()` viene vacío. El
-        # manejador de la petición conserva el original.
+        # The `request` a Python service receives is a copy of the base
+        # class: it loses the FastCGI body and `request.data()` comes back empty. The
+        # request handler keeps the original.
         return bytes(self._server_iface.requestHandler().data())
 
     def _reference_data(self) -> ReferenceData:

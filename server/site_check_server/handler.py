@@ -1,8 +1,8 @@
-"""Lógica del servicio SITECHECK, sin dependencias de QGIS.
+"""Logic of the SITECHECK service, with no QGIS dependencies.
 
-`service.py` solo traduce entre QGIS Server y este módulo. Así las reglas del
-servicio (qué peticiones existen, qué código HTTP da cada error) se prueban sin
-levantar QGIS Server.
+`service.py` only translates between QGIS Server and this module. That way the
+service rules (which requests exist, which HTTP status each error gets) are tested
+without starting QGIS Server.
 """
 
 import json
@@ -45,7 +45,7 @@ INTERNAL_ERROR = {
     "error": "InternalError",
     "message": "The analysis failed unexpectedly. Please try again later.",
 }
-"""Respuesta a un error inesperado; el detalle va al log, no al cliente."""
+"""Answer to an unexpected error; the details go to the log, not to the client."""
 _LOG = logging.getLogger(__name__)
 
 _PAYLOAD_STATUS = {
@@ -63,7 +63,7 @@ _ERROR_STATUS: dict[type[SiteCheckError], HTTPStatus] = {
 
 
 class _RequestError(Exception):
-    """Petición mal formada, antes de llegar al núcleo."""
+    """Malformed request, caught before it reaches the core."""
 
     def __init__(self, status: HTTPStatus, code: str, message: str) -> None:
         super().__init__(message)
@@ -73,12 +73,12 @@ class _RequestError(Exception):
 
 @dataclass(frozen=True)
 class SiteCheckRequest:
-    """Una petición al servicio.
+    """A request to the service.
 
     Attributes:
-        name: Valor de `REQUEST` (`Analyze` o `Report`, sin importar mayúsculas).
-        body: Cuerpo del POST: el polígono en GeoJSON.
-        site_name: Título del terreno en el PDF; vacío usa `DEFAULT_SITE_NAME`.
+        name: Value of `REQUEST` (`Analyze` or `Report`, case-insensitive).
+        body: POST body: the polygon as GeoJSON.
+        site_name: Site title in the PDF; empty uses `DEFAULT_SITE_NAME`.
     """
 
     name: str
@@ -88,7 +88,7 @@ class SiteCheckRequest:
 
 @dataclass(frozen=True)
 class ReferenceData:
-    """Capas de referencia que viven en el servidor."""
+    """Reference layers that live on the server."""
 
     registry: LayerRegistry
     source: ReferenceLayerSource
@@ -96,7 +96,7 @@ class ReferenceData:
 
 @dataclass(frozen=True)
 class ServiceResponse:
-    """Respuesta lista para escribir en QGIS Server."""
+    """Response ready to be written to QGIS Server."""
 
     status: int
     content_type: str
@@ -104,16 +104,16 @@ class ServiceResponse:
 
 
 def load_reference_data(folder: Path) -> ReferenceData:
-    """Carga el manifiesto de una carpeta de datos de referencia.
+    """Load the manifest of a reference data folder.
 
     Args:
-        folder: Carpeta con `manifest.json` y sus GeoPackage.
+        folder: Folder with `manifest.json` and its GeoPackages.
 
     Returns:
-        El registro de capas y una fuente GeoPackage sobre él.
+        The layer registry and a GeoPackage source over it.
 
     Raises:
-        LayerUnavailableError: Si el manifiesto falta o no se puede leer.
+        LayerUnavailableError: If the manifest is missing or cannot be read.
     """
     registry = load_manifest(folder / MANIFEST_FILE_NAME)
     return ReferenceData(registry=registry, source=GeoPackageLayerSource(registry))
@@ -122,20 +122,20 @@ def load_reference_data(folder: Path) -> ReferenceData:
 def handle_request(
     request: SiteCheckRequest, data: ReferenceData, generated_at: datetime
 ) -> ServiceResponse:
-    """Atiende una petición `Analyze` (JSON) o `Report` (PDF).
+    """Handle an `Analyze` (JSON) or `Report` (PDF) request.
 
     Args:
-        request: Petición recibida.
-        data: Capas de referencia del servidor.
-        generated_at: Fecha que se imprime en el PDF.
+        request: The request received.
+        data: The server's reference layers.
+        generated_at: Date printed in the PDF.
 
     Returns:
-        La respuesta, también en caso de error (JSON con `error` y `message`).
-        Nunca lanza: una excepción sin capturar deja QGIS Server colgado.
+        The response, also on errors (JSON with `error` and `message`).
+        It never raises: an uncaught exception leaves QGIS Server hanging.
     """
     try:
         return _handle(request, data, generated_at)
-    except Exception:  # noqa: BLE001 (última red: el error se registra y se responde 500)
+    except Exception:  # noqa: BLE001 (last resort: the error is logged and a 500 is returned)
         _LOG.exception("Unexpected error in SITECHECK %s", request.name)
         return internal_error_response()
 
@@ -154,19 +154,19 @@ def _handle(
 
 
 def unavailable_response(error: SiteCheckError) -> ServiceResponse:
-    """Respuesta 503 cuando el servidor no puede cargar sus datos de referencia.
+    """503 response when the server cannot load its reference data.
 
     Args:
-        error: Error al leer el manifiesto (p. ej. `LayerUnavailableError`).
+        error: Error reading the manifest (e.g. `LayerUnavailableError`).
 
     Returns:
-        Una respuesta 503 con el error en JSON.
+        A 503 response with the error as JSON.
     """
     return _error_response(HTTPStatus.SERVICE_UNAVAILABLE, error_to_dict(error))
 
 
 def internal_error_response() -> ServiceResponse:
-    """Respuesta 500 en JSON para un error inesperado, sin detalles internos."""
+    """500 JSON response for an unexpected error, with no internal details."""
     return _error_response(HTTPStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR)
 
 

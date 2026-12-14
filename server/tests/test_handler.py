@@ -153,7 +153,7 @@ def test_missing_manifest_is_service_unavailable(tmp_path: Path) -> None:
 
 
 class _BrokenSource:
-    """Fuente que falla con un error que el núcleo no espera."""
+    """Source that fails with an error the core does not expect."""
 
     def region_boundary(self) -> Any:
         raise RuntimeError("disk on fire")
@@ -165,7 +165,7 @@ class _BrokenSource:
 def test_unexpected_error_is_a_json_500_and_is_logged(
     data: ReferenceData, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Regresión: una excepción sin capturar dejaba QGIS Server colgado."""
+    """Regression: an uncaught exception left QGIS Server hanging."""
     broken = ReferenceData(registry=data.registry, source=_BrokenSource())
 
     response = _call(broken, "Analyze", _polygon("inside_very_high.geojson"))
@@ -181,7 +181,7 @@ def test_unexpected_error_is_a_json_500_and_is_logged(
 def test_site_over_the_area_limit_is_422(
     data: ReferenceData, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(MAX_SITE_AREA_ENV, "0.1")  # el polígono de prueba mide 0.16 km²
+    monkeypatch.setenv(MAX_SITE_AREA_ENV, "0.1")  # the test polygon is 0.16 km²
 
     response = _call(data, "Analyze", _polygon("inside_very_high.geojson"))
 
@@ -195,7 +195,7 @@ def test_site_over_the_area_limit_is_422(
 def test_site_under_the_minimum_area_is_422(
     data: ReferenceData, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(MIN_SITE_AREA_ENV, "200000")  # el polígono de prueba mide 160,004 m²
+    monkeypatch.setenv(MIN_SITE_AREA_ENV, "200000")  # the test polygon is 160,004 m²
 
     response = _call(data, "Analyze", _polygon("inside_very_high.geojson"))
 

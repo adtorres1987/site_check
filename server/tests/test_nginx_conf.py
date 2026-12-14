@@ -1,4 +1,4 @@
-"""La configuración de nginx de la imagen deja pasar lo que el servicio acepta."""
+"""The nginx configuration of the image lets through what the service accepts."""
 
 import re
 from pathlib import Path
@@ -16,5 +16,5 @@ def _client_max_body_bytes() -> int:
 
 
 def test_nginx_lets_the_service_reject_large_bodies_with_json() -> None:
-    # Si nginx cortara antes, el cliente recibiría su 413 en HTML, no el JSON del servicio.
+    # If nginx cut it earlier, the client would get its 413 as HTML, not the service JSON.
     assert _client_max_body_bytes() > MAX_BODY_BYTES

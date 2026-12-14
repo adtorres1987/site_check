@@ -1,4 +1,4 @@
-"""Registro del servicio SITECHECK en QGIS Server."""
+"""Registration of the SITECHECK service in QGIS Server."""
 
 import logging
 from typing import Any
@@ -10,13 +10,13 @@ _LOG = logging.getLogger(__name__)
 
 
 class SiteCheckServerPlugin:
-    """Plugin de servidor: crea el servicio y lo registra al arrancar."""
+    """Server plugin: it creates the service and registers it at startup."""
 
     def __init__(self, server_iface: Any) -> None:
-        """Registra el servicio en el registro de servicios de QGIS Server.
+        """Register the service in the QGIS Server service registry.
 
         Args:
-            server_iface: `QgsServerInterface` que QGIS Server pasa al plugin.
+            server_iface: `QgsServerInterface` that QGIS Server passes to the plugin.
         """
         folder = reference_data_dir()
         self._service = SiteCheckService(folder, server_iface)

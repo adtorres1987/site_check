@@ -1,9 +1,9 @@
 #!/bin/bash
-# Arranca Xvfb, nginx y QGIS Server (FastCGI en 9993).
+# Starts Xvfb, nginx and QGIS Server (FastCGI on 9993).
 #
-# Sustituye a /usr/local/bin/start-xvfb-nginx.sh de la imagen oficial: ese
-# script espera a cada proceso con `pidof`, que bajo emulación (Apple Silicon)
-# nunca los encuentra porque todos se llaman `rosetta`, y se queda colgado.
+# Replaces /usr/local/bin/start-xvfb-nginx.sh from the official image: that
+# script waits for each process with `pidof`, which under emulation (Apple Silicon)
+# never finds them because they are all called `rosetta`, so it hangs.
 set -euo pipefail
 
 rm -f /tmp/.X99-lock

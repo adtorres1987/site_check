@@ -1,11 +1,11 @@
-"""El servicio SITECHECK en un QGIS Server real, contra el núcleo local.
+"""The SITECHECK service on a real QGIS Server, against the local core.
 
-Se salta si no hay servidor. Para correrlo:
+It is skipped without a server. To run it:
 
     docker compose up -d --build
     SITE_CHECK_SERVER_URL=http://localhost:8089/ows/ pytest server/tests/test_service_http.py
 
-Compara con el núcleo sobre los datos completos de `data/reference/`.
+It compares with the core on the full data in `data/reference/`.
 """
 
 import io
@@ -31,7 +31,7 @@ SERVER_URL = os.environ.get("SITE_CHECK_SERVER_URL", "")
 TEST_POLYGONS = Path(__file__).resolve().parents[2] / "data" / "test_polygons"
 POLYGONS = sorted(path.name for path in TEST_POLYGONS.glob("*.geojson"))
 PCT_TOLERANCE = 1e-6
-"""Margen por redondeo entre versiones de PROJ/GEOS (lo medido es ~1e-10 puntos)."""
+"""Margin for rounding between PROJ/GEOS versions (the measured gap is ~1e-10 points)."""
 AREA_REL_TOLERANCE = 1e-9
 TIMEOUT_S = 60
 

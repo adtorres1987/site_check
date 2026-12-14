@@ -1,8 +1,8 @@
 #!/bin/bash
-# Healthcheck de Docker con reinicio: analiza el polígono de prueba y, tras
-# MAX_FAILURES fallos seguidos, mata el proceso de QGIS Server. Con `init: true`
-# en docker-compose.yml, el contenedor termina y `restart: unless-stopped` lo
-# vuelve a levantar. Docker por sí solo no reinicia un contenedor "unhealthy".
+# Docker healthcheck with restart: it analyzes the test polygon and, after
+# MAX_FAILURES failures in a row, kills the QGIS Server process. With `init: true`
+# in docker-compose.yml, the container exits and `restart: unless-stopped` brings it
+# back up. Docker on its own does not restart an "unhealthy" container.
 set -uo pipefail
 
 MAX_FAILURES=3
