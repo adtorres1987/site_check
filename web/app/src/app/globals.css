@@ -209,3 +209,15 @@ button:disabled {
     height: 55vh;
   }
 }
+
+.help {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  line-height: 1.5;
+}
+
+.help h2 {
+  margin-top: 1.75rem;
+  font-size: 1.1rem;
+}

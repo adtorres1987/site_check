@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ChangeEvent } from "react";
 
 import type { Drawing } from "@/hooks/useDrawing";
@@ -61,6 +62,11 @@ export function SitePanel(props: SitePanelProps) {
             </button>
           )}
         </div>
+      )}
+      {!drawing.isDrawing && (
+        <p className="hint">
+          <Link href="/help">How do I get a GeoJSON?</Link>
+        </p>
       )}
       {choices && <FeatureChoice choices={choices} chosenIndex={chosenIndex} onChoose={onChoose} />}
     </section>
