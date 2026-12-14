@@ -5,6 +5,7 @@ const ERROR_TITLES: Readonly<Record<string, string>> = {
   InvalidRequest: "The file is not a valid GeoJSON polygon",
   OutOfRegionError: "The polygon is outside San Bernardino County",
   SiteTooLargeError: "The site is too large",
+  SiteTooSmallError: "The site is too small",
   RequestTooLarge: "The polygon file is too large",
   LayerUnavailableError: "The reference data is not available",
   ServerUnavailable: "The analysis service is not available",

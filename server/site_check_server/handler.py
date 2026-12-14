@@ -19,6 +19,7 @@ from site_check_core.errors import (
     OutOfRegionError,
     SiteCheckError,
     SiteTooLargeError,
+    SiteTooSmallError,
 )
 from site_check_core.geometry import parse_geojson
 from site_check_core.layers import LayerRegistry, load_manifest
@@ -56,6 +57,7 @@ _ERROR_STATUS: dict[type[SiteCheckError], HTTPStatus] = {
     InvalidGeometryError: HTTPStatus.BAD_REQUEST,
     OutOfRegionError: HTTPStatus.UNPROCESSABLE_ENTITY,
     SiteTooLargeError: HTTPStatus.UNPROCESSABLE_ENTITY,
+    SiteTooSmallError: HTTPStatus.UNPROCESSABLE_ENTITY,
     LayerUnavailableError: HTTPStatus.SERVICE_UNAVAILABLE,
 }
 

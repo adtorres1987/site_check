@@ -52,3 +52,23 @@ def test_max_site_area_rejects_a_bad_override(monkeypatch: pytest.MonkeyPatch, v
 
     with pytest.raises(ValueError, match=settings.MAX_SITE_AREA_ENV):
         settings.max_site_area_m2()
+
+
+def test_min_site_area_defaults_to_1_m2(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(settings.MIN_SITE_AREA_ENV, raising=False)
+
+    assert settings.min_site_area_m2() == pytest.approx(1.0)
+
+
+def test_min_site_area_can_be_overridden_in_m2(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(settings.MIN_SITE_AREA_ENV, "100")
+
+    assert settings.min_site_area_m2() == pytest.approx(100.0)
+
+
+@pytest.mark.parametrize("value", ["abc", "0", "-3", "nan", "inf"])
+def test_min_site_area_rejects_a_bad_override(monkeypatch: pytest.MonkeyPatch, value: str) -> None:
+    monkeypatch.setenv(settings.MIN_SITE_AREA_ENV, value)
+
+    with pytest.raises(ValueError, match=settings.MIN_SITE_AREA_ENV):
+        settings.min_site_area_m2()

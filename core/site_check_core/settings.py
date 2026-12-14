@@ -33,6 +33,12 @@ DEFAULT_MAX_SITE_AREA_KM2 = 50.0
 MAX_SITE_AREA_ENV = "SITE_CHECK_MAX_SITE_AREA_KM2"
 """Variable de entorno que sobrescribe el área máxima, en km²."""
 
+DEFAULT_MIN_SITE_AREA_M2 = 1.0
+"""Área mínima de un terreno: menos es un polígono degenerado o con el CRS equivocado."""
+
+MIN_SITE_AREA_ENV = "SITE_CHECK_MIN_SITE_AREA_M2"
+"""Variable de entorno que sobrescribe el área mínima, en m²."""
+
 REFERENCE_DATA_DIR_ENV = "SITE_CHECK_REFERENCE_DIR"
 """Variable de entorno que sobrescribe la carpeta de capas de referencia."""
 
@@ -80,13 +86,29 @@ def max_site_area_m2() -> float:
     Raises:
         ValueError: Si la variable no es un número finito mayor que cero.
     """
-    raw = os.environ.get(MAX_SITE_AREA_ENV)
+    return _positive_env(MAX_SITE_AREA_ENV, DEFAULT_MAX_SITE_AREA_KM2) * M2_PER_KM2
+
+
+def min_site_area_m2() -> float:
+    """Devuelve el área mínima de un terreno, en m².
+
+    Returns:
+        `SITE_CHECK_MIN_SITE_AREA_M2` si está definida; si no, `DEFAULT_MIN_SITE_AREA_M2`.
+
+    Raises:
+        ValueError: Si la variable no es un número finito mayor que cero.
+    """
+    return _positive_env(MIN_SITE_AREA_ENV, DEFAULT_MIN_SITE_AREA_M2)
+
+
+def _positive_env(name: str, default: float) -> float:
+    raw = os.environ.get(name)
     if not raw:
-        return DEFAULT_MAX_SITE_AREA_KM2 * M2_PER_KM2
+        return default
     try:
-        km2 = float(raw)
+        value = float(raw)
     except ValueError:
-        km2 = math.nan
-    if not math.isfinite(km2) or km2 <= 0:
-        raise ValueError(f"{MAX_SITE_AREA_ENV} must be a positive number of km², got '{raw}'")
-    return km2 * M2_PER_KM2
+        value = math.nan
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError(f"{name} must be a positive number, got '{raw}'")
+    return value

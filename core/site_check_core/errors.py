@@ -87,3 +87,31 @@ class SiteTooLargeError(SiteCheckError):
         )
         self.area_m2 = area_m2
         self.max_area_m2 = max_area_m2
+
+
+class SiteTooSmallError(SiteCheckError):
+    """El terreno es menor que el área mínima (polígono degenerado o CRS equivocado).
+
+    Attributes:
+        area_m2: Área del terreno en m².
+        min_area_m2: Área mínima permitida en m².
+    """
+
+    def __init__(self, area_m2: float, min_area_m2: float) -> None:
+        """Crea el error.
+
+        Args:
+            area_m2: Área del terreno en m².
+            min_area_m2: Área mínima permitida en m².
+        """
+        super().__init__(
+            f"The site is {_format_m2(area_m2)} m², "
+            f"smaller than the {_format_m2(min_area_m2)} m² minimum"
+        )
+        self.area_m2 = area_m2
+        self.min_area_m2 = min_area_m2
+
+
+def _format_m2(area_m2: float) -> str:
+    # 160004.7 -> "160,005"; 0.000123 -> "0.00012".
+    return f"{area_m2:,.0f}" if area_m2 >= 1 else f"{area_m2:.2g}"

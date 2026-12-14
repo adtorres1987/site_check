@@ -168,6 +168,14 @@ def test_parse_geojson_rejects_malformed_members(data: dict[str, Any], reason: s
         parse_geojson(data)
 
 
+def test_swapped_latitude_and_longitude_get_a_clear_message() -> None:
+    """Regresión: decía "Invalid Coordinate[inf inf]"."""
+    swapped = Polygon([(34.25, -117.2), (34.25, -117.19), (34.26, -117.19), (34.26, -117.2)])
+
+    with pytest.raises(InvalidGeometryError, match="longitude, latitude"):
+        prepare_site_geometry(swapped, WEB_CRS)
+
+
 def test_keep_polygonal_drops_lines_from_collections() -> None:
     collection = GeometryCollection([box(0, 0, 1, 1), LineString([(1, 1), (2, 2)])])
 

@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 # Mínimos compatibles con lo que incluye QGIS 4 (shapely 2.1, pyproj 3.7, pyogrio 0.12).
 dependencies = [
+    "numpy>=1.21",
     "shapely>=2.1",
     "pyproj>=3.6",
     "pyogrio>=0.10",

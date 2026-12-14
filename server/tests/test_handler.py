@@ -9,7 +9,7 @@ from pypdf import PdfReader
 
 from site_check_core.errors import LayerUnavailableError
 from site_check_core.serialize import RESULT_SCHEMA_VERSION
-from site_check_core.settings import MAX_BODY_BYTES, MAX_SITE_AREA_ENV
+from site_check_core.settings import MAX_BODY_BYTES, MAX_SITE_AREA_ENV, MIN_SITE_AREA_ENV
 from site_check_server.handler import (
     JSON_CONTENT_TYPE,
     PDF_CONTENT_TYPE,
@@ -189,4 +189,18 @@ def test_site_over_the_area_limit_is_422(
     assert _json(response) == {
         "error": "SiteTooLargeError",
         "message": "The site is 0.2 km², larger than the 0.1 km² maximum",
+    }
+
+
+def test_site_under_the_minimum_area_is_422(
+    data: ReferenceData, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(MIN_SITE_AREA_ENV, "200000")  # el polígono de prueba mide 160,004 m²
+
+    response = _call(data, "Analyze", _polygon("inside_very_high.geojson"))
+
+    assert response.status == 422
+    assert _json(response) == {
+        "error": "SiteTooSmallError",
+        "message": "The site is 160,004 m², smaller than the 200,000 m² minimum",
     }

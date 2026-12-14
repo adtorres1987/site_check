@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+import numpy as np
 import shapely
 from pyproj import CRS
 from pyproj.exceptions import CRSError
@@ -74,6 +75,7 @@ def prepare_site_geometry(geometry: BaseGeometry, source_crs: str) -> SiteGeomet
     polygon = _repair_harmless_issues(polygon)
     _require_valid(polygon)
     projected = reproject(polygon, source_crs, AREA_CRS)
+    _require_finite(projected, source_crs)
     _require_valid(projected)
     if projected.area <= 0:
         raise InvalidGeometryError("polygon has no area")
@@ -155,6 +157,14 @@ def _repair_harmless_issues(polygon: SiteGeometry) -> SiteGeometry:
     deduplicated = shapely.remove_repeated_points(polygon)
     oriented: SiteGeometry = shapely.orient_polygons(deduplicated, exterior_cw=False)
     return oriented
+
+
+def _require_finite(polygon: SiteGeometry, source_crs: str) -> None:
+    if not np.isfinite(shapely.get_coordinates(polygon)).all():
+        raise InvalidGeometryError(
+            f"the coordinates cannot be converted from {source_crs}; check that they are "
+            "longitude, latitude (in that order) and that the CRS is right"
+        )
 
 
 def _require_valid(polygon: SiteGeometry) -> None:

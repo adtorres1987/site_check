@@ -6,12 +6,19 @@ from site_check_core.errors import (
     OutOfRegionError,
     SiteCheckError,
     SiteTooLargeError,
+    SiteTooSmallError,
 )
 
 
 @pytest.mark.parametrize(
     "error_type",
-    [InvalidGeometryError, OutOfRegionError, LayerUnavailableError, SiteTooLargeError],
+    [
+        InvalidGeometryError,
+        OutOfRegionError,
+        LayerUnavailableError,
+        SiteTooLargeError,
+        SiteTooSmallError,
+    ],
 )
 def test_domain_errors_share_a_common_base(error_type: type[SiteCheckError]) -> None:
     assert issubclass(error_type, SiteCheckError)
@@ -52,3 +59,11 @@ def test_site_too_large_error_gives_both_areas_in_km2() -> None:
     assert error.area_m2 == 120_400_000.0
     assert error.max_area_m2 == 50_000_000.0
     assert str(error) == "The site is 120.4 km², larger than the 50 km² maximum"
+
+
+def test_site_too_small_error_gives_both_areas_in_m2() -> None:
+    error = SiteTooSmallError(area_m2=0.000123, min_area_m2=1.0)
+
+    assert error.area_m2 == 0.000123
+    assert error.min_area_m2 == 1.0
+    assert str(error) == "The site is 0.00012 m², smaller than the 1 m² minimum"

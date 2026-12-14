@@ -6,11 +6,16 @@ import pytest
 from shapely.geometry import box
 from shapely.geometry.base import BaseGeometry
 
-from site_check_core.errors import InvalidGeometryError, OutOfRegionError, SiteTooLargeError
+from site_check_core.errors import (
+    InvalidGeometryError,
+    OutOfRegionError,
+    SiteTooLargeError,
+    SiteTooSmallError,
+)
 from site_check_core.geometry import SiteInput
 from site_check_core.layers import REGION_LAYER_ID, LayerInfo, LayerRegistry
 from site_check_core.overlay import analyze_site, calculate_affected_area_pct, check_site_area
-from site_check_core.settings import AREA_CRS, MAX_SITE_AREA_ENV
+from site_check_core.settings import AREA_CRS, MAX_SITE_AREA_ENV, MIN_SITE_AREA_ENV
 from site_check_core.sources import HazardZone
 
 
@@ -164,12 +169,12 @@ def test_invalid_site_raises_before_reading_layers() -> None:
 
 
 def test_site_at_the_area_limit_is_accepted() -> None:
-    check_site_area(box(0, 0, 10, 10), max_area_m2=100.0)
+    check_site_area(box(0, 0, 10, 10), min_area_m2=1.0, max_area_m2=100.0)
 
 
 def test_site_over_the_area_limit_raises() -> None:
     with pytest.raises(SiteTooLargeError) as caught:
-        check_site_area(box(0, 0, 10, 11), max_area_m2=100.0)
+        check_site_area(box(0, 0, 10, 11), min_area_m2=1.0, max_area_m2=100.0)
 
     assert caught.value.area_m2 == pytest.approx(110.0)
 
@@ -181,4 +186,25 @@ def test_large_site_raises_before_reading_the_region_or_layers(
     far_away = FakeSource(region=box(5000, 5000, 5001, 5001))
 
     with pytest.raises(SiteTooLargeError):
+        analyze_site(_site(box(0, 0, 20, 20)), far_away, REGISTRY)
+
+
+def test_site_at_the_minimum_area_is_accepted() -> None:
+    check_site_area(box(0, 0, 1, 1), min_area_m2=1.0, max_area_m2=100.0)
+
+
+def test_site_under_the_minimum_area_raises() -> None:
+    with pytest.raises(SiteTooSmallError) as caught:
+        check_site_area(box(0, 0, 0.5, 1), min_area_m2=1.0, max_area_m2=100.0)
+
+    assert caught.value.area_m2 == pytest.approx(0.5)
+
+
+def test_small_site_raises_before_reading_the_region_or_layers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(MIN_SITE_AREA_ENV, "1000")
+    far_away = FakeSource(region=box(5000, 5000, 5001, 5001))
+
+    with pytest.raises(SiteTooSmallError):
         analyze_site(_site(box(0, 0, 20, 20)), far_away, REGISTRY)

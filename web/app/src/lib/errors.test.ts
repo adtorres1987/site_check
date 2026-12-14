@@ -7,6 +7,7 @@ describe("errorTitle", () => {
     expect(errorTitle("InvalidGeometryError")).toBe("The polygon is not valid");
     expect(errorTitle("OutOfRegionError")).toBe("The polygon is outside San Bernardino County");
     expect(errorTitle("SiteTooLargeError")).toBe("The site is too large");
+    expect(errorTitle("SiteTooSmallError")).toBe("The site is too small");
     expect(errorTitle("ServerUnavailable")).toBe("The analysis service is not available");
   });
 

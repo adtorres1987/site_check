@@ -20,6 +20,7 @@ services:
       - ./data/reference:/data/reference:ro
     environment:
       SITE_CHECK_MAX_SITE_AREA_KM2: ${SITE_CHECK_MAX_SITE_AREA_KM2:-50}
+      SITE_CHECK_MIN_SITE_AREA_M2: ${SITE_CHECK_MIN_SITE_AREA_M2:-1}
     # tini como PID 1: si el healthcheck mata a QGIS Server, el contenedor termina y se reinicia.
     init: true
     # Analiza un polígono de prueba: falla si QGIS Server, el plugin o los datos no responden.

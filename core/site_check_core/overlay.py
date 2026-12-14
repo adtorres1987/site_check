@@ -11,7 +11,7 @@ import shapely
 from shapely.geometry import Polygon
 from shapely.geometry.base import BaseGeometry
 
-from site_check_core.errors import OutOfRegionError, SiteTooLargeError
+from site_check_core.errors import OutOfRegionError, SiteTooLargeError, SiteTooSmallError
 from site_check_core.geometry import (
     SiteGeometry,
     SiteInput,
@@ -19,7 +19,11 @@ from site_check_core.geometry import (
     prepare_site_geometry,
 )
 from site_check_core.layers import LayerInfo, LayerRegistry
-from site_check_core.settings import REGION_OUTSIDE_TOLERANCE_PCT, max_site_area_m2
+from site_check_core.settings import (
+    REGION_OUTSIDE_TOLERANCE_PCT,
+    max_site_area_m2,
+    min_site_area_m2,
+)
 from site_check_core.sources import HazardZone, ReferenceLayerSource
 
 FULL_PCT = 100.0
@@ -86,12 +90,13 @@ def analyze_site(
 
     Raises:
         InvalidGeometryError: Si el polígono es inválido.
+        SiteTooSmallError: Si el terreno es menor que el área mínima (antes de leer capas).
         SiteTooLargeError: Si el terreno supera el área máxima (antes de leer capas).
         OutOfRegionError: Si el terreno queda fuera de la región.
         LayerUnavailableError: Si una capa no se puede leer.
     """
     geometry = prepare_site_geometry(site.geometry, site.crs)
-    check_site_area(geometry, max_site_area_m2())
+    check_site_area(geometry, min_area_m2=min_site_area_m2(), max_area_m2=max_site_area_m2())
     check_in_region(geometry, source.region_boundary(), registry.region_name)
     layers = tuple(
         _analyze_layer(geometry, layer, source.zones_intersecting(layer, geometry))
@@ -105,16 +110,20 @@ def analyze_site(
     )
 
 
-def check_site_area(site: BaseGeometry, max_area_m2: float) -> None:
-    """Comprueba que el terreno no supere el área máxima.
+def check_site_area(site: BaseGeometry, *, min_area_m2: float, max_area_m2: float) -> None:
+    """Comprueba que el área del terreno esté entre el mínimo y el máximo.
 
     Args:
         site: Terreno en un CRS métrico de igual área.
+        min_area_m2: Área mínima en m² (ver `settings.min_site_area_m2`).
         max_area_m2: Área máxima en m² (ver `settings.max_site_area_m2`).
 
     Raises:
-        SiteTooLargeError: Si el área del terreno es mayor que `max_area_m2`.
+        SiteTooSmallError: Si el área es menor que `min_area_m2`.
+        SiteTooLargeError: Si el área es mayor que `max_area_m2`.
     """
+    if site.area < min_area_m2:
+        raise SiteTooSmallError(site.area, min_area_m2)
     if site.area > max_area_m2:
         raise SiteTooLargeError(site.area, max_area_m2)
 
