@@ -1,5 +1,6 @@
 "use client";
 
+import type { Polygon } from "geojson";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 
@@ -34,18 +35,12 @@ export function SiteCheckApp() {
   const layer = selectLayer(check.result, layerId);
   const zones = useMemo(() => (layer ? classFeatures(layer) : null), [layer]);
 
-  function handleMapClick(lngLat: LngLat) {
-    if (drawing.isDrawing) drawing.addVertex(lngLat);
-  }
-
   function offerChoices(next: SiteOption[] | null) {
     setChoices(next);
     setChosenIndex(null);
   }
 
-  function handleFinish() {
-    const polygon = drawing.finish();
-    if (!polygon) return;
+  function handleDrawn(polygon: Polygon) {
     offerChoices(null);
     check.chooseSite(siteFromPolygon(polygon));
   }
@@ -88,7 +83,7 @@ export function SiteCheckApp() {
         <SitePanel
           drawing={drawing}
           canClear={check.site !== null || check.error !== null || choices !== null}
-          onFinish={handleFinish}
+          onFinish={drawing.finish}
           onUpload={handleUpload}
           onClear={handleClear}
           choices={choices}
@@ -108,12 +103,11 @@ export function SiteCheckApp() {
         )}
       </aside>
       <MapView
-        draft={drawing.vertices}
-        isDrawing={drawing.isDrawing}
+        drawState={drawing.state}
+        drawHandlers={{ onDrawn: handleDrawn, onEnded: drawing.ended, onVertexCount: drawing.countVertices }}
         site={check.result?.site ?? check.site?.preview ?? null}
         zones={zones}
         place={place}
-        onMapClick={handleMapClick}
       />
     </div>
   );

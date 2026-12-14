@@ -1,57 +1,75 @@
+import type { Feature, FeatureCollection, Polygon } from "geojson";
 import { describe, expect, it } from "vitest";
 
-import { canClose, closePolygon, draftFeatures, type LngLat, siteFromPolygon } from "@/lib/drawing";
+import { DRAW_STYLES, drawnPolygon, placedVertexCount, siteFromPolygon } from "@/lib/drawing";
 
-const TRIANGLE: LngLat[] = [
-  [-117.2, 34.2],
-  [-117.1, 34.2],
-  [-117.1, 34.3],
-];
+const TRIANGLE: Polygon = {
+  type: "Polygon",
+  coordinates: [
+    [
+      [-117.2, 34.2],
+      [-117.1, 34.2],
+      [-117.1, 34.3],
+      [-117.2, 34.2],
+    ],
+  ],
+};
 
-describe("canClose", () => {
-  it("needs at least three vertices", () => {
-    expect(canClose(TRIANGLE.slice(0, 2))).toBe(false);
-    expect(canClose(TRIANGLE)).toBe(true);
+function feature(geometry: Feature["geometry"]): Feature {
+  return { type: "Feature", properties: {}, geometry };
+}
+
+/** What Draw returns while drawing: the placed vertices, the one under the cursor and the closing one. */
+function inProgress(placed: [number, number][]): FeatureCollection {
+  const cursor: [number, number] = [-117.15, 34.25];
+  const ring = placed.length === 0 ? [cursor] : [...placed, cursor, placed[0]];
+  return { type: "FeatureCollection", features: [feature({ type: "Polygon", coordinates: [ring] })] };
+}
+
+describe("placedVertexCount", () => {
+  it("leaves out the vertex under the cursor and the closing one", () => {
+    expect(
+      placedVertexCount(
+        inProgress([
+          [-117.2, 34.2],
+          [-117.1, 34.2],
+          [-117.1, 34.3],
+        ]),
+      ),
+    ).toBe(3);
+  });
+
+  it("is zero before the first click and with nothing drawn", () => {
+    expect(placedVertexCount(inProgress([]))).toBe(0);
+    expect(placedVertexCount({ type: "FeatureCollection", features: [] })).toBe(0);
   });
 });
 
-describe("closePolygon", () => {
-  it("closes the ring by repeating the first vertex", () => {
-    const polygon = closePolygon(TRIANGLE);
-
-    expect(polygon.type).toBe("Polygon");
-    expect(polygon.coordinates).toEqual([[...TRIANGLE, TRIANGLE[0]]]);
+describe("drawnPolygon", () => {
+  it("takes the polygon Draw created", () => {
+    expect(drawnPolygon([feature(TRIANGLE)])).toEqual(TRIANGLE);
   });
 
-  it("refuses fewer than three vertices", () => {
-    expect(() => closePolygon(TRIANGLE.slice(0, 2))).toThrow(/3 vertices/);
+  it("is null when there is no polygon", () => {
+    expect(drawnPolygon([])).toBeNull();
+    expect(drawnPolygon([feature({ type: "Point", coordinates: [-117.2, 34.2] })])).toBeNull();
   });
 });
 
-describe("draftFeatures", () => {
-  it("shows the vertices and the line drawn so far", () => {
-    const features = draftFeatures(TRIANGLE).features;
+describe("DRAW_STYLES", () => {
+  it("shows the polygon, the line while it has two vertices, and the vertices", () => {
+    const types = DRAW_STYLES.map((style) => style.type);
 
-    expect(features.filter((f) => f.geometry.type === "Point")).toHaveLength(3);
-    const lines = features.filter((f) => f.geometry.type === "LineString");
-    expect(lines).toHaveLength(1);
-    expect(lines[0].geometry).toEqual({ type: "LineString", coordinates: TRIANGLE });
-  });
-
-  it("draws no line for a single vertex", () => {
-    const features = draftFeatures(TRIANGLE.slice(0, 1)).features;
-
-    expect(features.map((f) => f.geometry.type)).toEqual(["Point"]);
+    expect(types).toEqual(["fill", "line", "circle"]);
+    expect(new Set(DRAW_STYLES.map((style) => style.id)).size).toBe(DRAW_STYLES.length);
   });
 });
 
 describe("siteFromPolygon", () => {
   it("sends the drawn polygon as GeoJSON and previews it", () => {
-    const polygon = closePolygon(TRIANGLE);
+    const site = siteFromPolygon(TRIANGLE);
 
-    const site = siteFromPolygon(polygon);
-
-    expect(JSON.parse(site.body)).toEqual(polygon);
-    expect(site.preview).toBe(polygon);
+    expect(JSON.parse(site.body)).toEqual(TRIANGLE);
+    expect(site.preview).toBe(TRIANGLE);
   });
 });

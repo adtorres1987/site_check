@@ -1,21 +1,17 @@
-/** MapLibre sources and layers for the site, its zones and the drawing in progress. */
+/** MapLibre sources and layers for the site and its zones (the drawing in progress is Draw's, see `drawing.ts`). */
 import type { FeatureCollection, Geometry } from "geojson";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 
-export const SOURCES = { zones: "zones", site: "site", draft: "draft" } as const;
+export const SOURCES = { zones: "zones", site: "site" } as const;
 export type SourceId = (typeof SOURCES)[keyof typeof SOURCES];
 
 const SITE_COLOR = "#111111";
-const DRAFT_COLOR = "#1f6feb";
 const ZONE_OPACITY = 0.6;
 const SITE_LINE_WIDTH = 2.5;
-const DRAFT_LINE_WIDTH = 2;
-const DRAFT_DASH: number[] = [2, 1];
-const VERTEX_RADIUS = 4;
 
 export const EMPTY_COLLECTION: FeatureCollection = { type: "FeatureCollection", features: [] };
 
-/** Add the empty sources and their layers, in order: zones, site outline, drawing. */
+/** Add the empty sources and their layers, in order: zones, then the site outline. */
 export function addSiteCheckLayers(map: MapLibreMap): void {
   for (const id of Object.values(SOURCES)) {
     map.addSource(id, { type: "geojson", data: EMPTY_COLLECTION });
@@ -31,19 +27,6 @@ export function addSiteCheckLayers(map: MapLibreMap): void {
     type: "line",
     source: SOURCES.site,
     paint: { "line-color": SITE_COLOR, "line-width": SITE_LINE_WIDTH },
-  });
-  map.addLayer({
-    id: "draft-line",
-    type: "line",
-    source: SOURCES.draft,
-    paint: { "line-color": DRAFT_COLOR, "line-width": DRAFT_LINE_WIDTH, "line-dasharray": DRAFT_DASH },
-  });
-  map.addLayer({
-    id: "draft-vertices",
-    type: "circle",
-    source: SOURCES.draft,
-    filter: ["==", ["geometry-type"], "Point"],
-    paint: { "circle-color": DRAFT_COLOR, "circle-radius": VERTEX_RADIUS },
   });
 }
 

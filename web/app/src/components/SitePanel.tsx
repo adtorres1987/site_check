@@ -36,7 +36,8 @@ export function SitePanel(props: SitePanelProps) {
       {drawing.isDrawing ? (
         <>
           <p className="hint">
-            Click on the map to add vertices ({drawing.vertices.length} so far, at least {MIN_VERTICES}).
+            Click on the map to add vertices ({drawing.vertexCount} so far, at least {MIN_VERTICES}). To finish, click
+            the first vertex, double-click the last one or press Enter. Esc cancels.
           </p>
           <div className="buttons">
             <button type="button" onClick={onFinish} disabled={!drawing.canFinish}>

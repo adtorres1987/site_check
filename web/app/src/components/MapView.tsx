@@ -6,9 +6,11 @@ import type { FeatureCollection } from "geojson";
 import maplibregl from "maplibre-gl";
 import { useEffect, useRef } from "react";
 
+import { type DrawHandlers, useDrawControl } from "@/hooks/useDrawControl";
+import type { DrawState } from "@/hooks/useDrawing";
 import { useMapLibre } from "@/hooks/useMapLibre";
 import { ADDRESS_ZOOM, FIT_PADDING_PX, MAX_FIT_ZOOM } from "@/lib/config";
-import { draftFeatures, type LngLat } from "@/lib/drawing";
+import type { LngLat } from "@/lib/drawing";
 import { boundsOf, outlineOf } from "@/lib/geometry";
 import { setSourceData, SOURCES } from "@/lib/mapLayers";
 import type { SiteGeometry } from "@/lib/types";
@@ -16,23 +18,19 @@ import type { SiteGeometry } from "@/lib/types";
 const DRAWING_CLASS = "drawing";
 
 interface MapViewProps {
-  draft: LngLat[];
-  isDrawing: boolean;
+  drawState: DrawState;
+  drawHandlers: DrawHandlers;
   site: SiteGeometry | null;
   zones: FeatureCollection | null;
   /** Searched address: the map flies to it and marks it. */
   place: LngLat | null;
-  onMapClick: (lngLat: LngLat) => void;
 }
 
 /** Map with the site, the zones of the chosen layer and the drawing in progress. */
-export default function MapView({ draft, isDrawing, site, zones, place, onMapClick }: MapViewProps) {
+export default function MapView({ drawState, drawHandlers, site, zones, place }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
-  const map = useMapLibre(container, onMapClick);
-
-  useEffect(() => {
-    if (map) setSourceData(map, SOURCES.draft, draftFeatures(draft));
-  }, [map, draft]);
+  const map = useMapLibre(container);
+  useDrawControl(map, drawState, drawHandlers);
 
   useEffect(() => {
     if (map) setSourceData(map, SOURCES.zones, zones);
@@ -54,11 +52,8 @@ export default function MapView({ draft, isDrawing, site, zones, place, onMapCli
   }, [map, place]);
 
   useEffect(() => {
-    if (!map) return;
-    map.getCanvasContainer().classList.toggle(DRAWING_CLASS, isDrawing);
-    if (isDrawing) map.doubleClickZoom.disable();
-    else map.doubleClickZoom.enable();
-  }, [map, isDrawing]);
+    map?.getCanvasContainer().classList.toggle(DRAWING_CLASS, drawState !== "off");
+  }, [map, drawState]);
 
   return <div ref={container} className="map" aria-label="Map" />;
 }

@@ -22,7 +22,8 @@ export default function HelpPage() {
       <h2>No file? Draw the site on the map</h2>
       <p>
         You do not need a file. On the main page, click <strong>Draw on the map</strong>, click each corner of the site
-        on the map (at least 3), then click <strong>Finish polygon</strong>.
+        on the map (at least 3), then click the first corner again, double-click the last one or click{" "}
+        <strong>Finish polygon</strong>.
       </p>
 
       <h2>Make a file online with geojson.io</h2>
