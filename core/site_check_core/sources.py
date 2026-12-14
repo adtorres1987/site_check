@@ -63,12 +63,17 @@ class GeoPackageLayerSource:
             registry: Registro de capas (rutas, nombre de capa, CRS, campo de clase).
         """
         self._registry = registry
+        self._region: BaseGeometry | None = None
 
     def region_boundary(self) -> BaseGeometry:
-        """Une todas las geometrías de la capa de límite de región."""
-        layer = self._registry.region_layer()
-        geometries, _ = _read_layer(layer, columns=[])
-        return shapely.union_all(geometries)
+        """Une todas las geometrías de la capa de límite de región.
+
+        Se lee una sola vez por fuente: el límite no cambia entre peticiones.
+        """
+        if self._region is None:
+            geometries, _ = _read_layer(self._registry.region_layer(), columns=[])
+            self._region = shapely.union_all(geometries)
+        return self._region
 
     def zones_intersecting(self, layer: LayerInfo, area: BaseGeometry) -> list[HazardZone]:
         """Lee por rectángulo envolvente y filtra con una intersección exacta."""

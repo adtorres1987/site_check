@@ -6,6 +6,7 @@ import geopandas as gpd
 import pytest
 from shapely.geometry import box
 
+from site_check_core import sources
 from site_check_core.errors import LayerUnavailableError
 from site_check_core.layers import REGION_LAYER_ID, LayerInfo, LayerRegistry
 from site_check_core.settings import AREA_CRS
@@ -100,3 +101,19 @@ def test_layer_in_unexpected_crs_raises_layer_unavailable(registry: LayerRegistr
 
     with pytest.raises(LayerUnavailableError, match="EPSG:4326"):
         GeoPackageLayerSource(registry).zones_intersecting(wrong_crs, box(0, 0, 1, 1))
+
+
+def test_region_boundary_is_read_once_per_source(
+    registry: LayerRegistry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = GeoPackageLayerSource(registry)
+    first = source.region_boundary()
+    region_file = registry.region_layer().path
+    monkeypatch.setattr(sources, "_read_layer", _fail_if_called)
+    region_file.unlink()
+
+    assert source.region_boundary().equals(first)
+
+
+def _fail_if_called(*_: object, **__: object) -> None:
+    raise AssertionError("the region boundary was read again")

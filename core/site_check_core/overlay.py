@@ -145,11 +145,23 @@ def calculate_affected_area_pct(
     Returns:
         Una entrada por clase con área > 0, de mayor a menor porcentaje.
     """
-    pieces_by_class: dict[str, list[BaseGeometry]] = defaultdict(list)
+    return _shares_from_pieces(_pieces_by_class(site, zones), site.area)
+
+
+def _pieces_by_class(
+    site: BaseGeometry, zones: Sequence[HazardZone]
+) -> dict[str, list[BaseGeometry]]:
+    pieces: dict[str, list[BaseGeometry]] = defaultdict(list)
     for zone in zones:
-        pieces_by_class[zone.hazard_class].append(zone.geometry.intersection(site))
+        pieces[zone.hazard_class].append(zone.geometry.intersection(site))
+    return pieces
+
+
+def _shares_from_pieces(
+    pieces_by_class: dict[str, list[BaseGeometry]], site_area: float
+) -> tuple[ClassShare, ...]:
     shares = [
-        _class_share(hazard_class, pieces, site.area)
+        _class_share(hazard_class, pieces, site_area)
         for hazard_class, pieces in pieces_by_class.items()
     ]
     return tuple(sorted((share for share in shares if share.area_m2 > 0), key=lambda s: -s.pct))
@@ -168,9 +180,12 @@ def _class_share(hazard_class: str, pieces: list[BaseGeometry], site_area: float
 def _analyze_layer(
     site: BaseGeometry, layer: LayerInfo, zones: Sequence[HazardZone]
 ) -> LayerResult:
-    covered = shapely.union_all([zone.geometry.intersection(site) for zone in zones]).area
+    # Cada zona se interseca una sola vez; las piezas sirven para las clases y la cobertura.
+    pieces_by_class = _pieces_by_class(site, zones)
+    all_pieces = [piece for pieces in pieces_by_class.values() for piece in pieces]
+    covered = shapely.union_all(all_pieces).area
     return LayerResult(
         layer=layer,
-        shares=calculate_affected_area_pct(site, zones),
+        shares=_shares_from_pieces(pieces_by_class, site.area),
         covered_pct=FULL_PCT * covered / site.area,
     )
