@@ -7,14 +7,14 @@ import type { AddressMatch, ApiErrorBody } from "@/lib/types";
 
 export interface AddressSearch {
   searching: boolean;
-  /** Resultado de la última búsqueda; `null` antes de buscar. */
+  /** Result of the last search; `null` before searching. */
   matches: AddressMatch[] | null;
   error: ApiErrorBody | null;
-  /** Busca y devuelve la primera coincidencia (o `null`) para centrar el mapa en ella. */
+  /** Search and return the first match (or `null`) to center the map on it. */
   search: (address: string) => Promise<AddressMatch | null>;
 }
 
-/** Búsqueda de direcciones con `GET /api/geocode`; descarta respuestas de búsquedas viejas. */
+/** Address search with `GET /api/geocode`; it drops the answers of older searches. */
 export function useAddressSearch(apiUrl: string): AddressSearch {
   const [searching, setSearching] = useState(false);
   const [matches, setMatches] = useState<AddressMatch[] | null>(null);

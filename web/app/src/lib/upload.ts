@@ -1,23 +1,23 @@
 /**
- * Lectura de un archivo GeoJSON subido por el usuario.
+ * Reading a GeoJSON file uploaded by the user.
  *
- * Solo comprueba que sea un objeto GeoJSON: la validación del polígono la hace
- * la API con el núcleo, para que el mensaje de error sea el mismo en todas partes.
- * Si el archivo trae varios features (p. ej. varias parcelas), se separa en
- * opciones para que el usuario elija cuál analizar: la API analiza un solo terreno.
+ * It only checks that it is a GeoJSON object: the API validates the polygon
+ * with the core, so the error message is the same everywhere.
+ * If the file has several features (e.g. several parcels), they are split into
+ * options so the user chooses which one to analyze: the API analyzes a single site.
  */
 import type { ApiErrorBody, SiteGeometry, SiteInput } from "@/lib/types";
 
 const LON_LAT_CRS_NAMES = ["CRS84", "EPSG::4326", "EPSG:4326"];
 const POLYGON_TYPES = new Set(["Polygon", "MultiPolygon"]);
-/** Propiedades que identifican un feature en la lista, por orden de preferencia (sin mayúsculas). */
+/** Properties that identify a feature in the list, by order of preference (case-insensitive). */
 const LABEL_PROPERTIES = ["apn", "parcel", "name", "title", "label", "id"];
 
 export class UploadError extends Error {}
 
 type JsonObject = Record<string, unknown>;
 
-/** Un feature del archivo, listo para elegirlo como terreno. */
+/** A feature of the file, ready to be chosen as the site. */
 export interface SiteOption {
   label: string;
   site: SiteInput;
@@ -26,10 +26,10 @@ export interface SiteOption {
 export type FileOutcome = { ok: true; options: SiteOption[] } | { ok: false; error: ApiErrorBody };
 
 /**
- * Lee un archivo subido. Nunca lanza por un archivo malo: el motivo viene en `error`.
+ * Read an uploaded file. It never throws for a bad file: the reason comes in `error`.
  *
- * @param file Archivo elegido por el usuario.
- * @returns Una opción por terreno: una sola salvo en un FeatureCollection con varios features.
+ * @param file File chosen by the user.
+ * @returns One option per site: a single one except in a FeatureCollection with several features.
  */
 export async function readSiteFile(file: Blob): Promise<FileOutcome> {
   const text = await file.text();
@@ -45,13 +45,13 @@ export async function readSiteFile(file: Blob): Promise<FileOutcome> {
 }
 
 /**
- * Prepara un archivo para enviarlo a la API.
+ * Prepare a file to send it to the API.
  *
- * @param text Contenido del archivo.
- * @returns Los terrenos del archivo. Con un solo terreno, el cuerpo es el texto tal
- *   cual; con varios features, cada uno va en su propio FeatureCollection con el
- *   `crs` del archivo. La vista previa va en lon/lat o es `null`.
- * @throws UploadError Si no es un objeto GeoJSON.
+ * @param text Content of the file.
+ * @returns The sites in the file. With a single site, the body is the text as
+ *   is; with several features, each goes in its own FeatureCollection with the
+ *   file's `crs`. The preview is in lon/lat or `null`.
+ * @throws UploadError If it is not a GeoJSON object.
  */
 export function readUploadedGeoJson(text: string): SiteOption[] {
   const data = parseObject(text);
@@ -81,8 +81,8 @@ function featureOption(collection: JsonObject, feature: unknown, index: number):
 }
 
 /**
- * "Feature 2 — APN 029915102": el número y, si la hay, la primera propiedad
- * reconocida de `LABEL_PROPERTIES`.
+ * "Feature 2 — APN 029915102": the number and, if there is one, the first
+ * property found in `LABEL_PROPERTIES`.
  */
 export function featureLabel(feature: unknown, index: number): string {
   const number = `Feature ${index + 1}`;
@@ -110,7 +110,7 @@ function parseObject(text: string): JsonObject {
   return data;
 }
 
-/** Vista previa de `part` si el archivo (`file`) va en lon/lat. */
+/** Preview of `part` if the file (`file`) is in lon/lat. */
 function previewOf(file: JsonObject, part: unknown): SiteGeometry | null {
   return isLonLat(file) && isObject(part) ? polygonOf(part) : null;
 }

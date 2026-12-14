@@ -1,4 +1,4 @@
-/** Cliente de la API de Site Check (`web/api/`). */
+/** Client of the Site Check API (`web/api/`). */
 import { RESULT_SCHEMA_VERSION, type AddressMatch, type ApiErrorBody, type SiteCheckResult } from "@/lib/types";
 
 export const DEFAULT_REPORT_FILE_NAME = "site-check.pdf";
@@ -6,7 +6,7 @@ const FILE_NAME_PATTERN = /filename="([^"]+)"/;
 
 export interface ApiOptions {
   apiUrl: string;
-  /** Para los tests; por defecto, el `fetch` del navegador. */
+  /** For the tests; by default, the browser's `fetch`. */
   fetcher?: typeof fetch;
 }
 
@@ -16,7 +16,7 @@ export type ReportOutcome = { ok: true; blob: Blob; fileName: string } | { ok: f
 
 export type GeocodeOutcome = { ok: true; matches: AddressMatch[] } | { ok: false; error: ApiErrorBody };
 
-/** Pide el análisis del terreno (`POST /api/analyze`). Nunca lanza: los fallos vienen en `error`. */
+/** Ask for the site analysis (`POST /api/analyze`). It never throws: failures come in `error`. */
 export async function analyzeSite(body: string, options: ApiOptions): Promise<AnalyzeOutcome> {
   const response = await post(`${options.apiUrl}/api/analyze`, body, options);
   if (!(response instanceof Response)) return { ok: false, error: response };
@@ -28,7 +28,7 @@ export async function analyzeSite(body: string, options: ApiOptions): Promise<An
   return { ok: true, result };
 }
 
-/** Pide el PDF del terreno (`POST /api/report`), titulado con `siteName`. Nunca lanza. */
+/** Ask for the site PDF (`POST /api/report`), titled with `siteName`. It never throws. */
 export async function requestReport(body: string, siteName: string, options: ApiOptions): Promise<ReportOutcome> {
   const query = new URLSearchParams({ name: siteName });
   const response = await post(`${options.apiUrl}/api/report?${query}`, body, options);
@@ -39,7 +39,7 @@ export async function requestReport(body: string, siteName: string, options: Api
   return { ok: true, blob: await response.blob(), fileName };
 }
 
-/** Busca una dirección (`GET /api/geocode`): hasta 5 posiciones. Nunca lanza. */
+/** Search an address (`GET /api/geocode`): up to 5 positions. It never throws. */
 export async function geocodeAddress(address: string, options: ApiOptions): Promise<GeocodeOutcome> {
   const query = new URLSearchParams({ address });
   const response = await send(`${options.apiUrl}/api/geocode?${query}`, undefined, options);

@@ -12,7 +12,7 @@ interface ResultPanelProps {
   onSelectLayer: (layerId: string) => void;
 }
 
-/** Resultado del análisis, capa por capa; la capa elegida se pinta en el mapa. */
+/** Analysis result, layer by layer; the chosen layer is painted on the map. */
 export function ResultPanel({ result, selectedLayerId, onSelectLayer }: ResultPanelProps) {
   const fireNoticeBefore = fireNoticeLayerId(result);
   const cities = formatCities(result.jurisdictions);

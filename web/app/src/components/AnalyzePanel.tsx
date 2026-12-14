@@ -12,7 +12,7 @@ interface AnalyzePanelProps {
   onDownload: (siteName: string) => void;
 }
 
-/** Analizar el terreno y descargar el PDF, titulado con un nombre opcional (p. ej. el APN). */
+/** Analyze the site and download the PDF, titled with an optional name (e.g. the APN). */
 export function AnalyzePanel({ hasSite, hasResult, status, onAnalyze, onDownload }: AnalyzePanelProps) {
   const [siteName, setSiteName] = useState("");
   const busy = status !== "idle";

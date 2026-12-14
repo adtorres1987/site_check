@@ -1,6 +1,6 @@
 /**
- * Formato JSON del análisis (versión 1), tal como lo escribe
- * `site_check_core.serialize.result_to_dict` y lo devuelve la API.
+ * JSON format of the analysis (version 1), as written by
+ * `site_check_core.serialize.result_to_dict` and returned by the API.
  */
 import type { MultiPolygon, Polygon } from "geojson";
 
@@ -8,16 +8,16 @@ export type SiteGeometry = Polygon | MultiPolygon;
 
 export const RESULT_SCHEMA_VERSION = 1;
 
-/** Parte del terreno que cae en una clase de riesgo de una capa. */
+/** Part of the site that falls in a hazard class of a layer. */
 export interface HazardClassShare {
   hazard_class: string;
   area_m2: number;
   pct: number;
-  /** En EPSG:4326; `null` en "No data", que no se dibuja. */
+  /** In EPSG:4326; `null` for "No data", which is not drawn. */
   geometry: SiteGeometry | null;
 }
 
-/** Resultado de una capa de referencia, con su fuente y fecha. */
+/** Result of a reference layer, with its source and date. */
 export interface LayerResult {
   layer_id: string;
   title: string;
@@ -30,7 +30,7 @@ export interface LayerResult {
   classes: HazardClassShare[];
 }
 
-/** Una ciudad (o la zona no incorporada) y la parte del terreno que cae en ella. */
+/** A city (or the unincorporated area) and the part of the site that falls in it. */
 export interface Jurisdiction {
   name: string;
   area_m2: number;
@@ -41,27 +41,27 @@ export interface SiteCheckResult {
   schema_version: number;
   region: string;
   site_area_m2: number;
-  /** El terreno ya validado, en EPSG:4326. */
+  /** The validated site, in EPSG:4326. */
   site: SiteGeometry;
   layers: LayerResult[];
-  /** Todas las ciudades del terreno, sin filtrar; falta en APIs anteriores a la tarea 2.9. */
+  /** Every city of the site, unfiltered; missing in APIs older than task 2.9. */
   jurisdictions?: Jurisdiction[];
 }
 
-/** Error de la API: el mismo formato que el servicio SITECHECK. */
+/** API error: the same format as the SITECHECK service. */
 export interface ApiErrorBody {
   error: string;
   message: string;
 }
 
-/** Terreno listo para enviar: el GeoJSON tal cual y, si se puede, su vista previa. */
+/** A site ready to send: the GeoJSON as is and, when possible, its preview. */
 export interface SiteInput {
   body: string;
-  /** En EPSG:4326; `null` si el archivo viene en otro CRS. */
+  /** In EPSG:4326; `null` if the file is in another CRS. */
   preview: SiteGeometry | null;
 }
 
-/** Una dirección encontrada por `GET /api/geocode`, en EPSG:4326. */
+/** An address found by `GET /api/geocode`, in EPSG:4326. */
 export interface AddressMatch {
   address: string;
   lon: number;

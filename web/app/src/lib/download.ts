@@ -1,6 +1,6 @@
-/** Descarga de un archivo generado en el navegador. */
+/** Download of a file generated in the browser. */
 
-/** Guarda `blob` con el nombre `fileName` mediante un enlace temporal. */
+/** Save `blob` as `fileName` through a temporary link. */
 export function saveBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

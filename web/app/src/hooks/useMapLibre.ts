@@ -8,10 +8,10 @@ import type { LngLat } from "@/lib/drawing";
 import { addSiteCheckLayers } from "@/lib/mapLayers";
 
 /**
- * Crea el mapa dentro de `container` y lo devuelve cuando ya tiene sus capas.
+ * Create the map inside `container` and return it once it has its layers.
  *
- * @param container Elemento donde se dibuja el mapa.
- * @param onClick Recibe la posición de cada clic (se usa para dibujar).
+ * @param container Element where the map is drawn.
+ * @param onClick Receives the position of each click (used for drawing).
  */
 export function useMapLibre(
   container: RefObject<HTMLDivElement | null>,

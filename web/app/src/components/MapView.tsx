@@ -20,12 +20,12 @@ interface MapViewProps {
   isDrawing: boolean;
   site: SiteGeometry | null;
   zones: FeatureCollection | null;
-  /** Dirección buscada: el mapa vuela hasta ella y la marca. */
+  /** Searched address: the map flies to it and marks it. */
   place: LngLat | null;
   onMapClick: (lngLat: LngLat) => void;
 }
 
-/** Mapa con el terreno, las zonas de la capa elegida y el dibujo en curso. */
+/** Map with the site, the zones of the chosen layer and the drawing in progress. */
 export default function MapView({ draft, isDrawing, site, zones, place, onMapClick }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useMapLibre(container, onMapClick);

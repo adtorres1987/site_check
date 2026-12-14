@@ -9,18 +9,18 @@ import type { SiteOption } from "@/lib/upload";
 
 interface SitePanelProps {
   drawing: Drawing;
-  /** Hay un terreno o un error que quitar. */
+  /** There is a site or an error to clear. */
   canClear: boolean;
   onFinish: () => void;
   onUpload: (file: File) => void;
   onClear: () => void;
-  /** Features del archivo subido cuando trae más de uno; `null` si no hay que elegir. */
+  /** Features of the uploaded file when it has more than one; `null` if there is nothing to choose. */
   choices: SiteOption[] | null;
   chosenIndex: number | null;
   onChoose: (index: number) => void;
 }
 
-/** Elegir el terreno: dibujarlo en el mapa o subir un GeoJSON. */
+/** Choose the site: draw it on the map or upload a GeoJSON. */
 export function SitePanel(props: SitePanelProps) {
   const { drawing, canClear, onFinish, onUpload, onClear, choices, chosenIndex, onChoose } = props;
 
@@ -79,7 +79,7 @@ interface FeatureChoiceProps {
   onChoose: (index: number) => void;
 }
 
-/** Elegir cuál de los features del archivo se analiza. */
+/** Choose which feature of the file is analyzed. */
 function FeatureChoice({ choices, chosenIndex, onChoose }: FeatureChoiceProps) {
   return (
     <div className="choice">

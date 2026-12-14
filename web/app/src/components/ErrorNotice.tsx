@@ -1,7 +1,7 @@
 import { errorTitle } from "@/lib/errors";
 import type { ApiErrorBody } from "@/lib/types";
 
-/** Error de la API o del archivo, con un título claro y el detalle del servidor. */
+/** Error from the API or the file, with a clear title and the server's details. */
 export function ErrorNotice({ error }: { error: ApiErrorBody }) {
   return (
     <div className="error" role="alert">

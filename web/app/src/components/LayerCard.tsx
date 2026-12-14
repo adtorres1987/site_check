@@ -8,7 +8,7 @@ interface LayerCardProps {
   onSelect: () => void;
 }
 
-/** Resultado de una capa: % por clase, estado legal, fuente y fecha. */
+/** Result of one layer: % per class, legal status, source and date. */
 export function LayerCard({ layer, selected, onSelect }: LayerCardProps) {
   return (
     <article className={selected ? "layer selected" : "layer"}>

@@ -1,6 +1,6 @@
 /**
- * Colores de las clases de riesgo: los mismos que el PDF
- * (`CLASS_COLORS` y `FALLBACK_COLORS` en `core/site_check_core/report.py`).
+ * Colors of the hazard classes: the same as the PDF
+ * (`CLASS_COLORS` and `FALLBACK_COLORS` in `core/site_check_core/report.py`).
  */
 import type { Feature, FeatureCollection } from "geojson";
 
@@ -29,12 +29,12 @@ export interface ClassProperties {
   color: string;
 }
 
-/** Color fijo de una clase conocida, o uno de reserva según su posición. */
+/** Fixed color of a known class, or a fallback color by its position. */
 export function classColor(hazardClass: string, index: number): string {
   return CLASS_COLORS[hazardClass] ?? FALLBACK_COLORS[index % FALLBACK_COLORS.length];
 }
 
-/** Las zonas de una capa como entidades con su color, para pintarlas en el mapa. */
+/** The zones of a layer as features with their color, to paint them on the map. */
 export function classFeatures(layer: LayerResult): FeatureCollection<SiteGeometry, ClassProperties> {
   const features: Feature<SiteGeometry, ClassProperties>[] = [];
   layer.classes.forEach((share, index) => {

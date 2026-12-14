@@ -1,4 +1,4 @@
-/** Fuentes y capas de MapLibre para el terreno, sus zonas y el dibujo en curso. */
+/** MapLibre sources and layers for the site, its zones and the drawing in progress. */
 import type { FeatureCollection, Geometry } from "geojson";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 
@@ -15,7 +15,7 @@ const VERTEX_RADIUS = 4;
 
 export const EMPTY_COLLECTION: FeatureCollection = { type: "FeatureCollection", features: [] };
 
-/** Añade las fuentes vacías y sus capas, en orden: zonas, contorno del terreno, dibujo. */
+/** Add the empty sources and their layers, in order: zones, site outline, drawing. */
 export function addSiteCheckLayers(map: MapLibreMap): void {
   for (const id of Object.values(SOURCES)) {
     map.addSource(id, { type: "geojson", data: EMPTY_COLLECTION });
@@ -47,7 +47,7 @@ export function addSiteCheckLayers(map: MapLibreMap): void {
   });
 }
 
-/** Reemplaza los datos de una fuente; `null` la vacía. */
+/** Replace the data of a source; `null` empties it. */
 export function setSourceData(map: MapLibreMap, id: SourceId, data: FeatureCollection | Geometry | null): void {
   const source = map.getSource<GeoJSONSource>(id);
   source?.setData(data ?? EMPTY_COLLECTION);

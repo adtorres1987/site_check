@@ -35,7 +35,7 @@ function parcel(apn: string) {
   };
 }
 
-/** El único terreno de un archivo que no trae varios features. */
+/** The only site of a file that does not have several features. */
 function onlySite(text: string) {
   const options = readUploadedGeoJson(text);
   expect(options).toHaveLength(1);

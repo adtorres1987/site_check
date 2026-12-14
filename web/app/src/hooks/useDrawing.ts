@@ -11,12 +11,12 @@ export interface Drawing {
   canFinish: boolean;
   start: () => void;
   addVertex: (vertex: LngLat) => void;
-  /** Cierra el polígono; `null` si aún no tiene vértices suficientes. */
+  /** Close the polygon; `null` if it does not have enough vertices yet. */
   finish: () => Polygon | null;
   cancel: () => void;
 }
 
-/** Estado del dibujo de un polígono clic a clic. */
+/** State of a polygon drawn click by click. */
 export function useDrawing(): Drawing {
   const [vertices, setVertices] = useState<LngLat[]>([]);
   const [isDrawing, setIsDrawing] = useState(false);

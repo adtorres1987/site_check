@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "How to get a GeoJSON file of your site for Site Check, or draw the site on the map instead.",
 };
 
-/** Ayuda para conseguir el GeoJSON de un terreno (comentario de un usuario externo, tarea 2.8). */
+/** Help for getting the GeoJSON of a site (feedback from an outside tester, task 2.8). */
 export default function HelpPage() {
   return (
     <main className="help">

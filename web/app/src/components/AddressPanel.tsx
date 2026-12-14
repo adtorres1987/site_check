@@ -8,11 +8,11 @@ import type { AddressMatch } from "@/lib/types";
 
 interface AddressPanelProps {
   apiUrl: string;
-  /** La dirección elegida: el mapa se centra en ella. */
+  /** The chosen address: the map centers on it. */
   onLocate: (match: AddressMatch) => void;
 }
 
-/** Buscar una dirección para encontrar el terreno en el mapa antes de dibujarlo. */
+/** Search an address to find the site on the map before drawing it. */
 export function AddressPanel({ apiUrl, onLocate }: AddressPanelProps) {
   const { searching, matches, error, search } = useAddressSearch(apiUrl);
   const [address, setAddress] = useState("");

@@ -13,22 +13,22 @@ export interface SiteCheck {
   result: SiteCheckResult | null;
   error: ApiErrorBody | null;
   status: Status;
-  /** Cambia el terreno y descarta el resultado y el error anteriores. */
+  /** Change the site and drop the previous result and error. */
   chooseSite: (site: SiteInput) => void;
-  /** Quita el terreno, su resultado y el error; vuelve al estado inicial. */
+  /** Remove the site, its result and the error; back to the initial state. */
   clearSite: () => void;
   showError: (error: ApiErrorBody) => void;
   analyze: () => Promise<void>;
   downloadReport: (siteName: string) => Promise<void>;
 }
 
-/** Terreno elegido, su análisis y la descarga del PDF. */
+/** Chosen site, its analysis and the PDF download. */
 export function useSiteCheck(apiUrl: string): SiteCheck {
   const [site, setSite] = useState<SiteInput | null>(null);
   const [result, setResult] = useState<SiteCheckResult | null>(null);
   const [error, setError] = useState<ApiErrorBody | null>(null);
   const [status, setStatus] = useState<Status>("idle");
-  // Cada terreno nuevo invalida las respuestas que aún estén en camino.
+  // Each new site invalidates the answers still on their way.
   const siteVersion = useRef(0);
 
   const replaceSite = useCallback((next: SiteInput | null) => {
@@ -64,7 +64,7 @@ export function useSiteCheck(apiUrl: string): SiteCheck {
       const version = siteVersion.current;
       setStatus("reporting");
       const outcome = await requestReport(site.body, siteName, { apiUrl });
-      // El PDF de un terreno que ya se cambió o se borró se descarta.
+      // The PDF of a site that was already changed or cleared is dropped.
       if (version !== siteVersion.current) return;
       setStatus("idle");
       if (outcome.ok) saveBlob(outcome.blob, outcome.fileName);

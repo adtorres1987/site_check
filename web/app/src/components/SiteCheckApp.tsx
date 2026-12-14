@@ -16,18 +16,18 @@ import { classFeatures } from "@/lib/hazardStyle";
 import { selectLayer } from "@/lib/results";
 import { readSiteFile, type SiteOption } from "@/lib/upload";
 
-// MapLibre usa `window`: el mapa solo se carga en el navegador.
+// MapLibre uses `window`: the map only loads in the browser.
 const MapView = dynamic(() => import("@/components/MapView"), {
   ssr: false,
   loading: () => <div className="map loading">Loading map…</div>,
 });
 
-/** La página completa: panel lateral (terreno, análisis, resultado) y mapa. */
+/** The whole page: side panel (site, analysis, result) and map. */
 export function SiteCheckApp() {
   const drawing = useDrawing();
   const check = useSiteCheck(API_URL);
   const [layerId, setLayerId] = useState<string | null>(null);
-  // Un archivo con varios features: el usuario elige cuál analizar.
+  // A file with several features: the user chooses which one to analyze.
   const [choices, setChoices] = useState<SiteOption[] | null>(null);
   const [chosenIndex, setChosenIndex] = useState<number | null>(null);
   const [place, setPlace] = useState<LngLat | null>(null);
