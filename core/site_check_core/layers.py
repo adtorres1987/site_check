@@ -1,8 +1,8 @@
-"""Registro de capas de referencia, leído de `manifest.json`.
+"""Registry of reference layers, read from `manifest.json`.
 
-El manifiesto lo escribe la ingesta (`scripts/fetch_reference.py`). Aquí solo
-se lee y se valida, para que el análisis y el reporte conozcan la fuente, la
-fecha, el estado legal y el campo de clase de cada capa.
+The manifest is written by the ingestion (`scripts/fetch_reference.py`). Here it is
+only read and validated, so the analysis and the report know the source, the
+date, the legal status and the class field of each layer.
 """
 
 import json
@@ -15,11 +15,11 @@ from site_check_core.errors import LayerUnavailableError
 
 SUPPORTED_MANIFEST_VERSION = 1
 REGION_LAYER_ID = "region_boundary"
-"""Capa con el límite de la región; no es una capa de riesgo."""
+"""Layer with the region boundary; it is not a hazard layer."""
 CITY_LAYER_ID = "city_limits"
-"""Capa opcional con las ciudades; nombra la ciudad del terreno, no es una capa de riesgo."""
+"""Optional layer with the cities; it names the site's city and is not a hazard layer."""
 UNINCORPORATED_CITY = "Unincorporated"
-"""Valor de la clase de `CITY_LAYER_ID` fuera de toda ciudad (así lo escribe CDTFA)."""
+"""Class value of `CITY_LAYER_ID` outside every city (as CDTFA writes it)."""
 _NON_HAZARD_LAYER_IDS = frozenset({REGION_LAYER_ID, CITY_LAYER_ID})
 
 _MANIFEST_LAYER_ID = "manifest"
@@ -27,22 +27,22 @@ _MANIFEST_LAYER_ID = "manifest"
 
 @dataclass(frozen=True)
 class LayerInfo:
-    """Metadatos de una capa de referencia.
+    """Metadata of a reference layer.
 
     Attributes:
-        layer_id: Identificador estable de la capa.
-        title: Nombre legible para el reporte.
-        publisher: Organismo que publica el dato.
-        source_url: URL del servicio de donde se descargó.
-        info_url: Página oficial con la descripción del dato.
+        layer_id: Stable layer id.
+        title: Readable name for the report.
+        publisher: Agency that publishes the data.
+        source_url: URL of the service it was downloaded from.
+        info_url: Official page that describes the data.
         status: Estado legal ("adopted", "recommended", "effective"...).
-        notes: Aviso que acompaña al dato en el reporte.
-        class_field: Campo con la clase de riesgo (vacío en el límite de región).
-        path: Ruta del archivo de datos.
-        layer_name: Nombre de la capa dentro del archivo.
-        crs: CRS en el que está guardada la capa.
-        feature_count: Número de entidades guardadas.
-        downloaded_at: Fecha y hora de la descarga.
+        notes: Notice that goes with the data in the report.
+        class_field: Field with the hazard class (empty for the region boundary).
+        path: Path of the data file.
+        layer_name: Name of the layer inside the file.
+        crs: CRS the layer is stored in.
+        feature_count: Number of stored features.
+        downloaded_at: Date and time of the download.
     """
 
     layer_id: str
@@ -62,16 +62,16 @@ class LayerInfo:
 
 @dataclass(frozen=True)
 class LayerRegistry:
-    """Todas las capas de un manifiesto, en el orden en que aparecen."""
+    """Every layer of a manifest, in the order they appear."""
 
     region_name: str
     layers: tuple[LayerInfo, ...]
 
     def get(self, layer_id: str) -> LayerInfo:
-        """Devuelve la capa con ese id.
+        """Return the layer with that id.
 
         Raises:
-            LayerUnavailableError: Si el manifiesto no la registra.
+            LayerUnavailableError: If the manifest does not register it.
         """
         for layer in self.layers:
             if layer.layer_id == layer_id:
@@ -79,34 +79,34 @@ class LayerRegistry:
         raise LayerUnavailableError(layer_id, "not registered in the manifest")
 
     def region_layer(self) -> LayerInfo:
-        """Devuelve la capa con el límite de la región.
+        """Return the layer with the region boundary.
 
         Raises:
-            LayerUnavailableError: Si el manifiesto no la registra.
+            LayerUnavailableError: If the manifest does not register it.
         """
         return self.get(REGION_LAYER_ID)
 
     def city_layer(self) -> LayerInfo | None:
-        """Devuelve la capa de ciudades, o `None` si el manifiesto no la registra."""
+        """Return the city layer, or `None` if the manifest does not register it."""
         return next((layer for layer in self.layers if layer.layer_id == CITY_LAYER_ID), None)
 
     def hazard_layers(self) -> tuple[LayerInfo, ...]:
-        """Devuelve las capas de riesgo (todas menos el límite de la región y las ciudades)."""
+        """Return the hazard layers (all but the region boundary and the cities)."""
         return tuple(layer for layer in self.layers if layer.layer_id not in _NON_HAZARD_LAYER_IDS)
 
 
 def load_manifest(path: Path) -> LayerRegistry:
-    """Lee y valida un `manifest.json`.
+    """Read and validate a `manifest.json`.
 
     Args:
-        path: Ruta del manifiesto. Las rutas de los datos son relativas a su carpeta.
+        path: Path of the manifest. Data paths are relative to its folder.
 
     Returns:
-        El registro de capas.
+        The layer registry.
 
     Raises:
-        LayerUnavailableError: Si el archivo no existe, no es JSON válido, le
-            falta un campo o su versión no está soportada.
+        LayerUnavailableError: If the file does not exist, is not valid JSON, lacks
+            a field or its version is not supported.
     """
     raw = _read_json(path)
     version = raw.get("manifest_version")

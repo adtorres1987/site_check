@@ -14,7 +14,7 @@ from site_check_core.sources import GeoPackageLayerSource
 from site_check_core.tabulate import NO_DATA_CLASS
 
 TEST_POLYGONS = Path(__file__).resolve().parents[2] / "data" / "test_polygons"
-# Extensión aproximada del condado de San Bernardino en grados.
+# Approximate extent of San Bernardino County, in degrees.
 COUNTY_LON = (-118.0, -114.0)
 COUNTY_LAT = (33.8, 35.9)
 

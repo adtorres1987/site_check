@@ -1,65 +1,65 @@
-"""Excepciones de dominio de Site Check.
+"""Site Check domain exceptions.
 
-Todas heredan de `SiteCheckError`, para que las interfaces (QGIS, servidor, web)
-puedan capturar los errores del núcleo con un solo `except` y traducirlos a su
-propio formato (mensaje en QGIS, código HTTP, etc.).
+They all inherit from `SiteCheckError`, so the interfaces (QGIS, server, web)
+can catch the core's errors with a single `except` and translate them into their
+own format (a QGIS message, an HTTP status, etc.).
 """
 
 from site_check_core.settings import M2_PER_KM2
 
 
 class SiteCheckError(Exception):
-    """Base de todos los errores de dominio del núcleo."""
+    """Base of every core domain error."""
 
 
 class InvalidGeometryError(SiteCheckError):
-    """La geometría de entrada es inválida y no se pudo reparar.
+    """The input geometry is invalid and could not be repaired.
 
     Attributes:
-        reason: Explicación legible del problema (p. ej. la auto-intersección).
+        reason: Readable explanation of the problem (e.g. the self-intersection).
     """
 
     def __init__(self, reason: str) -> None:
-        """Crea el error.
+        """Create the error.
 
         Args:
-            reason: Explicación legible de por qué la geometría es inválida.
+            reason: Readable explanation of why the geometry is invalid.
         """
         super().__init__(f"Invalid geometry: {reason}")
         self.reason = reason
 
 
 class OutOfRegionError(SiteCheckError):
-    """La geometría de entrada queda fuera de la región soportada.
+    """The input geometry is outside the supported region.
 
     Attributes:
-        region_name: Nombre de la región que cubre el análisis.
+        region_name: Name of the region the analysis covers.
     """
 
     def __init__(self, region_name: str) -> None:
-        """Crea el error.
+        """Create the error.
 
         Args:
-            region_name: Nombre de la región soportada (p. ej. el condado).
+            region_name: Name of the supported region (e.g. the county).
         """
         super().__init__(f"Geometry is outside the supported region: {region_name}")
         self.region_name = region_name
 
 
 class LayerUnavailableError(SiteCheckError):
-    """Una capa de referencia no se pudo abrir o leer.
+    """A reference layer could not be opened or read.
 
     Attributes:
-        layer_id: Identificador de la capa en el manifiesto.
-        cause: Descripción de la causa (archivo ausente, error de lectura...).
+        layer_id: Layer id in the manifest.
+        cause: What went wrong (missing file, read error...).
     """
 
     def __init__(self, layer_id: str, cause: str) -> None:
-        """Crea el error.
+        """Create the error.
 
         Args:
-            layer_id: Identificador de la capa en el manifiesto.
-            cause: Descripción de la causa del fallo.
+            layer_id: Layer id in the manifest.
+            cause: What went wrong.
         """
         super().__init__(f"Reference layer '{layer_id}' is unavailable: {cause}")
         self.layer_id = layer_id
@@ -67,19 +67,19 @@ class LayerUnavailableError(SiteCheckError):
 
 
 class SiteTooLargeError(SiteCheckError):
-    """El terreno supera el área máxima que se analiza.
+    """The site is larger than the maximum area that is analyzed.
 
     Attributes:
-        area_m2: Área del terreno en m².
-        max_area_m2: Área máxima permitida en m².
+        area_m2: Site area in m².
+        max_area_m2: Maximum allowed area in m².
     """
 
     def __init__(self, area_m2: float, max_area_m2: float) -> None:
-        """Crea el error.
+        """Create the error.
 
         Args:
-            area_m2: Área del terreno en m².
-            max_area_m2: Área máxima permitida en m².
+            area_m2: Site area in m².
+            max_area_m2: Maximum allowed area in m².
         """
         super().__init__(
             f"The site is {area_m2 / M2_PER_KM2:.1f} km², "
@@ -90,19 +90,19 @@ class SiteTooLargeError(SiteCheckError):
 
 
 class SiteTooSmallError(SiteCheckError):
-    """El terreno es menor que el área mínima (polígono degenerado o CRS equivocado).
+    """The site is smaller than the minimum area (degenerate polygon or wrong CRS).
 
     Attributes:
-        area_m2: Área del terreno en m².
-        min_area_m2: Área mínima permitida en m².
+        area_m2: Site area in m².
+        min_area_m2: Minimum allowed area in m².
     """
 
     def __init__(self, area_m2: float, min_area_m2: float) -> None:
-        """Crea el error.
+        """Create the error.
 
         Args:
-            area_m2: Área del terreno en m².
-            min_area_m2: Área mínima permitida en m².
+            area_m2: Site area in m².
+            min_area_m2: Minimum allowed area in m².
         """
         super().__init__(
             f"The site is {_format_m2(area_m2)} m², "

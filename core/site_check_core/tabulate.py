@@ -1,8 +1,8 @@
-"""Convierte el resultado de un análisis en filas de tabla.
+"""Turn the result of an analysis into table rows.
 
-Lo usan todas las salidas (tabla de QGIS, PDF, API) para mostrar lo mismo: una
-fila por clase de riesgo y capa, más una fila "No data" cuando parte del
-terreno no está cubierta por la capa.
+Every output uses it (QGIS table, PDF, API) to show the same thing: one
+row per hazard class and layer, plus a "No data" row when part of the
+site is not covered by the layer.
 """
 
 from dataclasses import dataclass
@@ -10,15 +10,15 @@ from dataclasses import dataclass
 from site_check_core.overlay import LayerResult, SiteCheckResult
 
 NO_DATA_CLASS = "No data"
-"""Clase para la parte del terreno sin datos en una capa (no significa "sin riesgo")."""
+"""Class for the part of the site without data in a layer (it does not mean "no risk")."""
 
 _MIN_REPORTED_PCT = 1e-6
-"""Por debajo de este % se considera ruido de punto flotante y no se reporta "No data"."""
+"""Under this %, it is floating-point noise and no "No data" row is reported."""
 
 
 @dataclass(frozen=True)
 class ResultRow:
-    """Una fila de resultado: una clase de una capa, con su fuente y fecha."""
+    """A result row: one class of one layer, with its source and date."""
 
     layer_id: str
     layer_title: str
@@ -32,12 +32,12 @@ class ResultRow:
 
 
 def result_rows(result: SiteCheckResult) -> tuple[ResultRow, ...]:
-    """Devuelve las filas de todas las capas, en el orden del resultado."""
+    """Return the rows of every layer, in the order of the result."""
     return tuple(row for layer in result.layers for row in _layer_rows(layer, result.site_area_m2))
 
 
 def has_no_data(layer: LayerResult) -> bool:
-    """Indica si una parte apreciable del terreno queda sin datos en la capa."""
+    """Tell whether a noticeable part of the site is left without data in the layer."""
     return layer.no_data_pct > _MIN_REPORTED_PCT
 
 

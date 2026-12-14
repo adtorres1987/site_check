@@ -1,7 +1,7 @@
-"""Lectura del cuerpo de una petición con un polígono (servidor y API web).
+"""Reading the body of a request that carries a polygon (server and web API).
 
-Los dos adaptadores HTTP comparten estas reglas para dar el mismo error ante el
-mismo cuerpo. Cada uno traduce `PayloadError.code` a su código HTTP.
+Both HTTP adapters share these rules, so the same body gets the same error.
+Each one maps `PayloadError.code` to its HTTP status.
 """
 
 import json
@@ -10,34 +10,34 @@ from typing import Any
 from site_check_core.settings import MAX_BODY_BYTES
 
 INVALID_REQUEST = "InvalidRequest"
-"""El cuerpo no es un objeto JSON."""
+"""The body is not a JSON object."""
 REQUEST_TOO_LARGE = "RequestTooLarge"
-"""El cuerpo supera `MAX_BODY_BYTES`."""
+"""The body is larger than `MAX_BODY_BYTES`."""
 
 
 class PayloadError(ValueError):
-    """El cuerpo de la petición no se puede leer como un objeto GeoJSON.
+    """The request body cannot be read as a GeoJSON object.
 
     Attributes:
-        code: `INVALID_REQUEST` o `REQUEST_TOO_LARGE`; va en el campo `error` del JSON.
+        code: `INVALID_REQUEST` or `REQUEST_TOO_LARGE`; it goes in the JSON `error` field.
     """
 
     def __init__(self, code: str, message: str) -> None:
-        """Crea el error.
+        """Create the error.
 
         Args:
-            code: Código corto del error.
-            message: Explicación para el usuario.
+            code: Short error code.
+            message: Explanation for the user.
         """
         super().__init__(message)
         self.code = code
 
 
 def check_body_size(size: int) -> None:
-    """Rechaza cuerpos mayores que `MAX_BODY_BYTES`.
+    """Reject bodies larger than `MAX_BODY_BYTES`.
 
     Args:
-        size: Bytes leídos hasta ahora.
+        size: Bytes read so far.
 
     Raises:
         PayloadError: `REQUEST_TOO_LARGE`.
@@ -49,16 +49,16 @@ def check_body_size(size: int) -> None:
 
 
 def load_json_object(body: bytes) -> dict[str, Any]:
-    """Lee el cuerpo como un objeto JSON.
+    """Read the body as a JSON object.
 
     Args:
-        body: Cuerpo completo de la petición.
+        body: Full request body.
 
     Returns:
-        El objeto JSON.
+        The JSON object.
 
     Raises:
-        PayloadError: `INVALID_REQUEST` si no es JSON o no es un objeto.
+        PayloadError: `INVALID_REQUEST` if it is not JSON or not an object.
     """
     try:
         payload = json.loads(body)

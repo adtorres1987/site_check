@@ -1,8 +1,8 @@
-"""Acceso a las capas de referencia, detrás de una interfaz.
+"""Access to the reference layers, behind an interface.
 
-`ReferenceLayerSource` es el contrato que usa el análisis. En el MVP lo cumple
-`GeoPackageLayerSource` (archivos locales); en la Fase 3 lo cumplirá una fuente
-PostGIS, sin cambiar la lógica de `overlay`.
+`ReferenceLayerSource` is the contract the analysis uses. In the MVP it is met by
+`GeoPackageLayerSource` (local files); in Phase 3 a PostGIS source will meet it,
+without changing the `overlay` logic.
 """
 
 from dataclasses import dataclass
@@ -22,11 +22,11 @@ _READ_ERRORS = (DataLayerError, DataSourceError, FieldError, OSError)
 
 @dataclass(frozen=True)
 class HazardZone:
-    """Una zona de una capa de riesgo.
+    """A zone of a hazard layer.
 
     Attributes:
-        hazard_class: Clase de la zona (p. ej. "Very High" o "AE").
-        geometry: Geometría en `AREA_CRS`.
+        hazard_class: Class of the zone (e.g. "Very High" or "AE").
+        geometry: Geometry in `AREA_CRS`.
     """
 
     hazard_class: str
@@ -34,41 +34,41 @@ class HazardZone:
 
 
 class ReferenceLayerSource(Protocol):
-    """Contrato para leer capas de referencia en `AREA_CRS`."""
+    """Contract for reading reference layers in `AREA_CRS`."""
 
     def region_boundary(self) -> BaseGeometry:
-        """Devuelve el límite de la región soportada.
+        """Return the boundary of the supported region.
 
         Raises:
-            LayerUnavailableError: Si no se puede leer.
+            LayerUnavailableError: If it cannot be read.
         """
         ...
 
     def zones_intersecting(self, layer: LayerInfo, area: BaseGeometry) -> list[HazardZone]:
-        """Devuelve las zonas de `layer` que intersecan `area`.
+        """Return the zones of `layer` that intersect `area`.
 
         Raises:
-            LayerUnavailableError: Si la capa no se puede leer.
+            LayerUnavailableError: If the layer cannot be read.
         """
         ...
 
 
 class GeoPackageLayerSource:
-    """Lee capas de GeoPackages locales registrados en el manifiesto."""
+    """Read layers from local GeoPackages registered in the manifest."""
 
     def __init__(self, registry: LayerRegistry) -> None:
-        """Crea la fuente.
+        """Create the source.
 
         Args:
-            registry: Registro de capas (rutas, nombre de capa, CRS, campo de clase).
+            registry: Layer registry (paths, layer name, CRS, class field).
         """
         self._registry = registry
         self._region: BaseGeometry | None = None
 
     def region_boundary(self) -> BaseGeometry:
-        """Une todas las geometrías de la capa de límite de región.
+        """Merge every geometry of the region boundary layer.
 
-        Se lee una sola vez por fuente: el límite no cambia entre peticiones.
+        It is read once per source: the boundary does not change between requests.
         """
         if self._region is None:
             geometries, _ = _read_layer(self._registry.region_layer(), columns=[])
@@ -76,7 +76,7 @@ class GeoPackageLayerSource:
         return self._region
 
     def zones_intersecting(self, layer: LayerInfo, area: BaseGeometry) -> list[HazardZone]:
-        """Lee por rectángulo envolvente y filtra con una intersección exacta."""
+        """Read by bounding box and filter with an exact intersection."""
         geometries, fields = _read_layer(layer, columns=[layer.class_field], bbox=area.bounds)
         shapely.prepare(area)
         return [

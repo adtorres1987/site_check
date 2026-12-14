@@ -1,7 +1,7 @@
-"""Reporte PDF de un análisis: resumen, mapa, tabla, fuentes y avisos.
+"""PDF report of an analysis: summary, map, table, sources and notices.
 
-El texto del reporte va en inglés (lo usan propietarios y profesionales en
-California). Se escribe con `site_check_core.pdf`, sin dependencias externas.
+The report text is in English (it is used by owners and professionals in
+California). It is written with `site_check_core.pdf`, with no external dependencies.
 """
 
 from collections.abc import Sequence
@@ -29,7 +29,7 @@ MAP_PANEL_GAP = 12.0
 MAP_MARGIN_RATIO = 0.08
 SWATCH_SIZE = 7.0
 TABLE_COLUMNS = (0.0, 220.0, 300.0, 370.0)
-"""Posición x (desde el margen) de: clase, área, %, estado."""
+"""x position (from the margin) of: class, area, %, status."""
 
 NO_DATA_NOTICE = (
     "'No data' means a layer does not cover that part of the site. It does not mean there is "
@@ -49,7 +49,7 @@ FIRE_LAYERS_NOTICE = (
     "different years: each part of a site falls in one or the other, so the layer that does not "
     "apply shows 'No data'. Federal land is in neither."
 )
-"""Se imprime cuando el reporte tiene las dos capas de `FIRE_LAYER_IDS`."""
+"""Printed when the report has both layers of `FIRE_LAYER_IDS`."""
 
 NO_DATA_COLOR: Color = (0.93, 0.93, 0.93)
 CLASS_COLORS: dict[str, Color] = {
@@ -70,38 +70,38 @@ FALLBACK_COLORS: tuple[Color, ...] = ((0.45, 0.65, 0.45), (0.60, 0.45, 0.70), (0
 
 @dataclass(frozen=True)
 class SiteReport:
-    """Un terreno dentro de un reporte: su nombre y su resultado."""
+    """A site inside a report: its name and its result."""
 
     site_name: str
     result: SiteCheckResult
 
 
 def build_report(result: SiteCheckResult, site_name: str, generated_at: datetime) -> bytes:
-    """Genera el PDF del análisis de un terreno.
+    """Build the PDF of a site analysis.
 
     Args:
-        result: Resultado de `analyze_site`.
-        site_name: Nombre del terreno para el encabezado.
-        generated_at: Fecha y hora de generación (se muestra en UTC si trae zona).
+        result: Result of `analyze_site`.
+        site_name: Site name for the header.
+        generated_at: Generation date and time (shown in UTC if it has a time zone).
 
     Returns:
-        El PDF como bytes.
+        The PDF as bytes.
     """
     return build_reports([SiteReport(site_name, result)], generated_at)
 
 
 def build_reports(sites: Sequence[SiteReport], generated_at: datetime) -> bytes:
-    """Genera un solo PDF con varios terrenos; cada uno empieza en una página nueva.
+    """Build a single PDF with several sites; each one starts on a new page.
 
     Args:
-        sites: Terrenos a incluir, en orden.
-        generated_at: Fecha y hora de generación (se muestra en UTC si trae zona).
+        sites: Sites to include, in order.
+        generated_at: Generation date and time (shown in UTC if it has a time zone).
 
     Returns:
-        El PDF como bytes.
+        The PDF as bytes.
 
     Raises:
-        ValueError: Si `sites` está vacío.
+        ValueError: If `sites` is empty.
     """
     if not sites:
         raise ValueError("A report needs at least one site.")
@@ -123,12 +123,12 @@ def _write_site(flow: "_Flow", site: SiteReport, generated_at: datetime) -> None
 
 
 def _documented_layers(result: SiteCheckResult) -> tuple[LayerResult, ...]:
-    """Capas cuya fuente y avisos van en el reporte: las de riesgo y la de ciudades."""
+    """Layers whose source and notices go in the report: the hazard layers and the cities."""
     return result.layers if result.city is None else (*result.layers, result.city)
 
 
 class _Flow:
-    """Cursor vertical que pasa a una página nueva cuando no queda espacio."""
+    """Vertical cursor that moves to a new page when there is no room left."""
 
     def __init__(self, document: PdfDocument) -> None:
         self.document = document
@@ -140,12 +140,12 @@ class _Flow:
         return self.document.current_page
 
     def new_page(self) -> None:
-        """Pasa a una página nueva y pone el cursor arriba."""
+        """Move to a new page and put the cursor at the top."""
         self.document.new_page()
         self.y = self.document.page_size[1] - MARGIN
 
     def reserve(self, height: float) -> float:
-        """Asegura `height` puntos libres y devuelve la y superior disponible."""
+        """Make sure `height` points are free and return the top y available."""
         if self.y - height < MARGIN:
             self.new_page()
         top = self.y
@@ -166,7 +166,7 @@ class _Flow:
 
 
 def wrap_text(text: str, width: float, size: float) -> list[str]:
-    """Corta un texto en líneas que caben en `width` puntos (corta palabras muy largas)."""
+    """Break a text into lines that fit in `width` points (very long words are cut)."""
     lines: list[str] = []
     current = ""
     for word in text.split():
@@ -206,15 +206,15 @@ def _write_header(
 
 
 def city_line(shares: Sequence[ClassShare]) -> str:
-    """Las ciudades del terreno para el reporte, p. ej. "Fontana (80.0%), Rialto (20.0%)".
+    """The site's cities for the report, e.g. "Fontana (80.0%), Rialto (20.0%)".
 
-    Omite las de menos de `MIN_CITY_SHARE_PCT`; con una sola, va sin porcentaje.
+    Cities under `MIN_CITY_SHARE_PCT` are left out; a single city has no percentage.
 
     Args:
-        shares: Clases de la capa de ciudades, de mayor a menor porcentaje.
+        shares: Classes of the city layer, from the largest to the smallest percentage.
 
     Returns:
-        El texto, o "" si ninguna ciudad llega al mínimo.
+        The text, or "" if no city reaches the minimum.
     """
     named = [share for share in shares if share.pct >= MIN_CITY_SHARE_PCT]
     if len(named) == 1:
@@ -265,13 +265,13 @@ def _draw_legend(page: PdfPage, box: Box, layer: LayerResult) -> None:
 
 
 def class_color(hazard_class: str, index: int) -> Color:
-    """Color fijo de una clase conocida, o uno de reserva según su posición."""
+    """Fixed color of a known class, or a fallback color by its position."""
     return CLASS_COLORS.get(hazard_class, FALLBACK_COLORS[index % len(FALLBACK_COLORS)])
 
 
 @dataclass(frozen=True)
 class _Transform:
-    """Escala y traslación de coordenadas métricas a puntos de página."""
+    """Scale and offset from metric coordinates to page points."""
 
     scale: float
     offset_x: float

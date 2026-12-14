@@ -1,6 +1,6 @@
-"""Cruce del terreno con las capas de riesgo y % de área afectada.
+"""Overlay of the site on the hazard layers and % of affected area.
 
-Todas las áreas se miden en `AREA_CRS` (EPSG:3310, igual área, metros).
+All areas are measured in `AREA_CRS` (EPSG:3310, equal area, meters).
 """
 
 from collections import defaultdict
@@ -31,13 +31,13 @@ FULL_PCT = 100.0
 
 @dataclass(frozen=True)
 class ClassShare:
-    """Parte del terreno que cae en una clase de riesgo.
+    """Part of the site that falls in a hazard class.
 
     Attributes:
-        hazard_class: Clase (p. ej. "Very High" o "AE").
-        area_m2: Área afectada en metros cuadrados.
-        pct: Porcentaje del área del terreno.
-        geometry: Parte del terreno que cae en la clase, en `AREA_CRS`.
+        hazard_class: Class (e.g. "Very High" or "AE").
+        area_m2: Affected area in square meters.
+        pct: Percentage of the site area.
+        geometry: Part of the site that falls in the class, in `AREA_CRS`.
     """
 
     hazard_class: str
@@ -48,12 +48,12 @@ class ClassShare:
 
 @dataclass(frozen=True)
 class LayerResult:
-    """Resultado del terreno contra una capa.
+    """Result of the site against one layer.
 
     Attributes:
-        layer: Metadatos de la capa (fuente, fecha, estado legal).
-        shares: Clases presentes, de mayor a menor porcentaje.
-        covered_pct: % del terreno cubierto por alguna zona de la capa.
+        layer: Layer metadata (source, date, legal status).
+        shares: Classes present, from the largest to the smallest percentage.
+        covered_pct: % of the site covered by some zone of the layer.
     """
 
     layer: LayerInfo
@@ -62,21 +62,21 @@ class LayerResult:
 
     @property
     def no_data_pct(self) -> float:
-        """% del terreno sin datos en esta capa (no significa "sin riesgo")."""
+        """% of the site without data in this layer (it does not mean "no risk")."""
         return max(0.0, FULL_PCT - self.covered_pct)
 
 
 @dataclass(frozen=True)
 class SiteCheckResult:
-    """Resultado completo del análisis de un terreno.
+    """Full result of a site analysis.
 
     Attributes:
-        site_geometry: Terreno validado, en `AREA_CRS`.
-        site_area_m2: Área del terreno en metros cuadrados.
-        region_name: Región analizada.
-        layers: Un resultado por capa de riesgo, en el orden del manifiesto.
-        city: Ciudades del terreno (una clase por ciudad; la zona no incorporada se
-            llama "Unincorporated <región>"), o `None` si no hay capa de ciudades.
+        site_geometry: Validated site, in `AREA_CRS`.
+        site_area_m2: Site area in square meters.
+        region_name: Analyzed region.
+        layers: One result per hazard layer, in manifest order.
+        city: Cities of the site (one class per city; the unincorporated area is
+            called "Unincorporated <region>"), or `None` without a city layer.
     """
 
     site_geometry: SiteGeometry
@@ -89,14 +89,14 @@ class SiteCheckResult:
 def analyze_site(
     site: SiteInput, source: ReferenceLayerSource, registry: LayerRegistry
 ) -> SiteCheckResult:
-    """Valida el terreno, lo cruza con cada capa de riesgo y nombra sus ciudades.
+    """Validate the site, overlay it on each hazard layer and name its cities.
 
     Raises:
-        InvalidGeometryError: Si el polígono es inválido.
-        SiteTooSmallError: Si el terreno es menor que el área mínima (antes de leer capas).
-        SiteTooLargeError: Si el terreno supera el área máxima (antes de leer capas).
-        OutOfRegionError: Si el terreno queda fuera de la región.
-        LayerUnavailableError: Si una capa no se puede leer.
+        InvalidGeometryError: If the polygon is invalid.
+        SiteTooSmallError: If the site is under the minimum area (before reading layers).
+        SiteTooLargeError: If the site is over the maximum area (before reading layers).
+        OutOfRegionError: If the site is outside the region.
+        LayerUnavailableError: If a layer cannot be read.
     """
     geometry = prepare_site_geometry(site.geometry, site.crs)
     check_site_area(geometry, min_area_m2=min_site_area_m2(), max_area_m2=max_site_area_m2())
@@ -131,16 +131,16 @@ def _analyze_city(
 
 
 def check_site_area(site: BaseGeometry, *, min_area_m2: float, max_area_m2: float) -> None:
-    """Comprueba que el área del terreno esté entre el mínimo y el máximo.
+    """Check that the site area is between the minimum and the maximum.
 
     Args:
-        site: Terreno en un CRS métrico de igual área.
-        min_area_m2: Área mínima en m² (ver `settings.min_site_area_m2`).
-        max_area_m2: Área máxima en m² (ver `settings.max_site_area_m2`).
+        site: Site in an equal-area metric CRS.
+        min_area_m2: Minimum area in m² (see `settings.min_site_area_m2`).
+        max_area_m2: Maximum area in m² (see `settings.max_site_area_m2`).
 
     Raises:
-        SiteTooSmallError: Si el área es menor que `min_area_m2`.
-        SiteTooLargeError: Si el área es mayor que `max_area_m2`.
+        SiteTooSmallError: If the area is under `min_area_m2`.
+        SiteTooLargeError: If the area is over `max_area_m2`.
     """
     if site.area < min_area_m2:
         raise SiteTooSmallError(site.area, min_area_m2)
@@ -149,10 +149,10 @@ def check_site_area(site: BaseGeometry, *, min_area_m2: float, max_area_m2: floa
 
 
 def check_in_region(site: BaseGeometry, region: BaseGeometry, region_name: str) -> None:
-    """Comprueba que el terreno esté dentro de la región, con tolerancia.
+    """Check that the site is inside the region, with a tolerance.
 
     Raises:
-        OutOfRegionError: Si más de `REGION_OUTSIDE_TOLERANCE_PCT` queda fuera.
+        OutOfRegionError: If more than `REGION_OUTSIDE_TOLERANCE_PCT` is outside.
     """
     outside_pct = FULL_PCT * site.difference(region).area / site.area
     if outside_pct > REGION_OUTSIDE_TOLERANCE_PCT:
@@ -162,17 +162,17 @@ def check_in_region(site: BaseGeometry, region: BaseGeometry, region_name: str) 
 def calculate_affected_area_pct(
     site: BaseGeometry, zones: Sequence[HazardZone]
 ) -> tuple[ClassShare, ...]:
-    """Calcula el área y el % del terreno que cae en cada clase.
+    """Compute the area and % of the site that falls in each class.
 
-    Las zonas de una misma clase se unen antes de medir, para no contar dos
-    veces las que se solapan.
+    Zones of the same class are merged before measuring, so overlapping zones
+    are not counted twice.
 
     Args:
-        site: Terreno en un CRS métrico de igual área.
-        zones: Zonas de una capa, en el mismo CRS.
+        site: Site in an equal-area metric CRS.
+        zones: Zones of a layer, in the same CRS.
 
     Returns:
-        Una entrada por clase con área > 0, de mayor a menor porcentaje.
+        One entry per class with area > 0, from the largest to the smallest percentage.
     """
     return _shares_from_pieces(_pieces_by_class(site, zones), site.area)
 
@@ -209,7 +209,7 @@ def _class_share(hazard_class: str, pieces: list[BaseGeometry], site_area: float
 def _analyze_layer(
     site: BaseGeometry, layer: LayerInfo, zones: Sequence[HazardZone]
 ) -> LayerResult:
-    # Cada zona se interseca una sola vez; las piezas sirven para las clases y la cobertura.
+    # Each zone is intersected once; the pieces serve both the classes and the coverage.
     pieces_by_class = _pieces_by_class(site, zones)
     all_pieces = [piece for pieces in pieces_by_class.values() for piece in pieces]
     covered = shapely.union_all(all_pieces).area

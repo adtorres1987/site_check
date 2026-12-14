@@ -1,11 +1,11 @@
-"""Reproyección determinista de geometrías.
+"""Deterministic reprojection of geometries.
 
-Política de datum: entre WGS 84 y NAD83 se usa siempre el desplazamiento
-nulo (equivale a "NAD83 to WGS 84 (1)", EPSG:1188). Si se deja que PROJ elija,
-la transformación depende de la versión de su base de datos: PROJ 9.7 (QGIS 4)
-escoge "NAD83 to WGS 84 (54)" y PROJ 9.8 (pip) la (1), con ~12 cm de
-diferencia. Fijarla garantiza el mismo resultado en QGIS, el servidor y la web.
-Esos centímetros quedan muy por debajo de la precisión de los mapas de riesgo.
+Datum policy: between WGS 84 and NAD83 the null shift is always used
+(equivalent to "NAD83 to WGS 84 (1)", EPSG:1188). If PROJ is left to choose,
+the transformation depends on the version of its database: PROJ 9.7 (QGIS 4)
+picks "NAD83 to WGS 84 (54)" and PROJ 9.8 (pip) picks (1), ~12 cm
+apart. Pinning it guarantees the same result in QGIS, the server and the web.
+Those centimeters are far below the accuracy of the hazard maps.
 """
 
 from functools import lru_cache
@@ -24,18 +24,18 @@ _NAD83_GEOGRAPHIC = CRS.from_epsg(4269)
 
 
 def reproject[G: BaseGeometry](geometry: G, source_crs: str, target_crs: str) -> G:
-    """Reproyecta una geometría con la política de datum fija de este módulo.
+    """Reproject a geometry with this module's fixed datum policy.
 
     Args:
-        geometry: Geometría en `source_crs` (x = este/longitud, y = norte/latitud).
-        source_crs: CRS de origen (p. ej. "EPSG:4326").
-        target_crs: CRS de destino.
+        geometry: Geometry in `source_crs` (x = easting/longitude, y = northing/latitude).
+        source_crs: Source CRS (e.g. "EPSG:4326").
+        target_crs: Target CRS.
 
     Returns:
-        La geometría en `target_crs`.
+        The geometry in `target_crs`.
 
     Raises:
-        InvalidGeometryError: Si alguno de los CRS no existe.
+        InvalidGeometryError: If either CRS does not exist.
     """
     steps = _transformation_steps(source_crs, target_crs)
 
@@ -62,7 +62,7 @@ def _transformation_steps(source_crs: str, target_crs: str) -> tuple[Transformer
 def _via_null_shift(
     source: CRS, source_geographic: CRS, target_geographic: CRS, target: CRS
 ) -> tuple[Transformer, ...]:
-    # Las coordenadas geográficas se copian tal cual de un datum al otro.
+    # Geographic coordinates are copied as they are from one datum to the other.
     return (
         Transformer.from_crs(source, source_geographic, always_xy=True),
         Transformer.from_crs(target_geographic, target, always_xy=True),

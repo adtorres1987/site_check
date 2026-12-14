@@ -1,1 +1,1 @@
-"""Site Check: núcleo de análisis de terrenos contra capas públicas de riesgo."""
+"""Site Check: core that checks sites against public hazard layers."""

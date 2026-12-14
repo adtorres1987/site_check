@@ -1,10 +1,10 @@
-"""Escritor de PDF mínimo, sin dependencias.
+"""Minimal PDF writer, with no dependencies.
 
-Cubre lo que necesita el reporte: páginas tamaño carta, texto en Helvetica
-(codificación WinAnsi, que incluye los acentos del español), líneas,
-rectángulos y polígonos con huecos. Se escribió porque QGIS 4 no incluye
-ninguna biblioteca de PDF (reportlab y fpdf2 requieren Pillow), y así el
-reporte sale idéntico en QGIS, el servidor y la web.
+It covers what the report needs: letter-size pages, Helvetica text
+(WinAnsi encoding, which includes Spanish accents), lines,
+rectangles and polygons with holes. It was written because QGIS 4 ships
+no PDF library (reportlab and fpdf2 need Pillow), and this way the
+report comes out identical in QGIS, the server and the web.
 """
 
 from collections.abc import Sequence
@@ -16,10 +16,10 @@ Point = tuple[float, float]
 BLACK: Color = (0.0, 0.0, 0.0)
 GRAY: Color = (0.5, 0.5, 0.5)
 LETTER_SIZE: Point = (612.0, 792.0)
-"""Tamaño carta en puntos (1/72 de pulgada)."""
+"""Letter size in points (1/72 inch)."""
 
 MIN_RING_POINTS = 3
-"""Un anillo necesita al menos 3 vértices para encerrar área."""
+"""A ring needs at least 3 vertices to enclose an area."""
 
 _TEXT_ENCODING = "cp1252"
 _FONT_REGULAR = "F1"
@@ -35,7 +35,7 @@ _XREF_ENTRY = "{offset:010d} 00000 n \n"
 
 @dataclass(frozen=True)
 class Box:
-    """Rectángulo con esquina inferior izquierda en (x, y), en puntos."""
+    """Rectangle with its lower-left corner at (x, y), in points."""
 
     x: float
     y: float
@@ -44,7 +44,7 @@ class Box:
 
 
 def estimate_text_width(text: str, size: float) -> float:
-    """Estima el ancho en puntos de un texto en Helvetica (para cortar líneas)."""
+    """Estimate the width in points of a Helvetica text (to break lines)."""
     return size * sum(_char_em(char) for char in text)
 
 
@@ -57,21 +57,21 @@ def _char_em(char: str) -> float:
 
 
 class PdfPage:
-    """Una página: acumula operadores de dibujo del flujo de contenido."""
+    """A page: it collects the drawing operators of the content stream."""
 
     def __init__(self) -> None:
-        """Crea una página vacía."""
+        """Create an empty page."""
         self._operators: list[str] = []
 
     def text(self, x: float, y: float, text: str, *, size: float = 10, bold: bool = False) -> None:
-        """Escribe `text` con la línea base en (x, y)."""
+        """Write `text` with its baseline at (x, y)."""
         font = _FONT_BOLD if bold else _FONT_REGULAR
         self._operators.append(
             f"0 g BT /{font} {_num(size)} Tf {_num(x)} {_num(y)} Td ({_escape(text)}) Tj ET"
         )
 
     def line(self, start: Point, end: Point, *, width: float = 0.5, color: Color = GRAY) -> None:
-        """Traza una línea recta de `start` a `end`."""
+        """Draw a straight line from `start` to `end`."""
         (x1, y1), (x2, y2) = start, end
         self._operators.append(
             f"{_rgb(color, stroke=True)} {_num(width)} w "
@@ -79,7 +79,7 @@ class PdfPage:
         )
 
     def rect(self, box: Box, *, fill: Color | None = None, stroke: Color | None = None) -> None:
-        """Dibuja un rectángulo."""
+        """Draw a rectangle."""
         path = f"{_num(box.x)} {_num(box.y)} {_num(box.width)} {_num(box.height)} re"
         self._operators.append(f"{_paint_setup(fill, stroke, 0.5)} {path} {_paint(fill, stroke)}")
 
@@ -90,37 +90,37 @@ class PdfPage:
         stroke: Color | None = None,
         line_width: float = 0.5,
     ) -> None:
-        """Dibuja un polígono; los anillos interiores son huecos (regla par-impar)."""
+        """Draw a polygon; interior rings are holes (even-odd rule)."""
         path = " ".join(_ring_path(ring) for ring in rings if len(ring) >= MIN_RING_POINTS)
         if path:
             operator = _paint(fill, stroke, even_odd=True)
             self._operators.append(f"{_paint_setup(fill, stroke, line_width)} {path} {operator}")
 
     def content(self) -> str:
-        """Devuelve el flujo de contenido de la página."""
+        """Return the content stream of the page."""
         return "\n".join(self._operators)
 
 
 class PdfDocument:
-    """Documento con una o más páginas del mismo tamaño."""
+    """Document with one or more pages of the same size."""
 
     def __init__(self, page_size: Point = LETTER_SIZE) -> None:
-        """Crea un documento con una página vacía."""
+        """Create a document with one empty page."""
         self.page_size = page_size
         self._pages: list[PdfPage] = [PdfPage()]
 
     @property
     def current_page(self) -> PdfPage:
-        """La última página agregada."""
+        """The last page added."""
         return self._pages[-1]
 
     def new_page(self) -> PdfPage:
-        """Agrega una página vacía y la devuelve."""
+        """Add an empty page and return it."""
         self._pages.append(PdfPage())
         return self.current_page
 
     def to_bytes(self) -> bytes:
-        """Serializa el documento como PDF 1.4."""
+        """Serialize the document as PDF 1.4."""
         return _serialize(_objects(self._pages, self.page_size))
 
 

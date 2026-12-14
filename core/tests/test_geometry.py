@@ -47,8 +47,8 @@ def test_same_polygon_in_two_crs_gives_the_same_area() -> None:
 
 
 def test_wgs84_input_uses_a_null_datum_shift_to_nad83() -> None:
-    # Regresión: PROJ 9.7 (QGIS 4) elegía "NAD83 to WGS 84 (54)" y PROJ 9.8 (pip)
-    # la (1), con 12 cm de diferencia. La política fija es el desplazamiento nulo.
+    # Regression: PROJ 9.7 (QGIS 4) picked "NAD83 to WGS 84 (54)" and PROJ 9.8 (pip)
+    # picked (1), 12 cm apart. The fixed policy is the null shift.
     point_square = box(-117.2059, 34.2563, -117.2057, 34.2565)
 
     result = prepare_site_geometry(point_square, WEB_CRS)
@@ -163,13 +163,13 @@ def test_parse_geojson_rejects_garbage() -> None:
     ],
 )
 def test_parse_geojson_rejects_malformed_members(data: dict[str, Any], reason: str) -> None:
-    """Regresión: estas entradas lanzaban AttributeError y colgaban QGIS Server."""
+    """Regression: these inputs raised AttributeError and hung QGIS Server."""
     with pytest.raises(InvalidGeometryError, match=reason):
         parse_geojson(data)
 
 
 def test_swapped_latitude_and_longitude_get_a_clear_message() -> None:
-    """Regresión: decía "Invalid Coordinate[inf inf]"."""
+    """Regression: it said "Invalid Coordinate[inf inf]"."""
     swapped = Polygon([(34.25, -117.2), (34.25, -117.19), (34.26, -117.19), (34.26, -117.2)])
 
     with pytest.raises(InvalidGeometryError, match="longitude, latitude"):

@@ -1,7 +1,7 @@
-"""El núcleo contra los 5 polígonos de prueba y su resultado esperado.
+"""The core against the 5 test polygons and their expected result.
 
-Usa los recortes de `data/test_polygons/fixtures/` (sin red). `expected.json`
-se calculó con GeoPandas, sin el núcleo, y David lo revisó en QGIS.
+It uses the clips in `data/test_polygons/fixtures/` (no network). `expected.json`
+was computed with GeoPandas, without the core, and David checked it in QGIS.
 """
 
 import json

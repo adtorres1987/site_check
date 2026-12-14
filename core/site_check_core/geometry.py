@@ -1,9 +1,9 @@
-"""Validación, reparación mínima y reproyección del polígono de entrada.
+"""Validation, minimal repair and reprojection of the input polygon.
 
-Política (decidida en PLAN.md): solo se reparan fallas que no cambian la forma
-que dibujó el usuario (puntos repetidos, orientación de anillos). Las
-auto-intersecciones y cualquier otra geometría inválida se rechazan con
-`InvalidGeometryError`, indicando el motivo y la ubicación.
+Policy (decided in PLAN.md): only flaws that do not change the shape the user
+drew are repaired (repeated points, ring orientation). Self-intersections
+and any other invalid geometry are rejected with
+`InvalidGeometryError`, giving the reason and the location.
 """
 
 from collections.abc import Mapping
@@ -23,16 +23,16 @@ from site_check_core.projection import reproject
 from site_check_core.settings import AREA_CRS, WEB_CRS
 
 SiteGeometry = Polygon | MultiPolygon
-"""Geometría de un terreno ya validada."""
+"""A site geometry that has been validated."""
 
 
 @dataclass(frozen=True)
 class SiteInput:
-    """Un polígono de entrada junto con el CRS en el que viene.
+    """An input polygon together with its CRS.
 
     Attributes:
-        geometry: Geometría tal como llegó, sin validar.
-        crs: CRS de la geometría (p. ej. "EPSG:4326").
+        geometry: The geometry as it arrived, not validated.
+        crs: CRS of the geometry (e.g. "EPSG:4326").
     """
 
     geometry: BaseGeometry
@@ -40,14 +40,14 @@ class SiteInput:
 
 
 def parse_geojson(data: Mapping[str, Any]) -> SiteInput:
-    """Lee un polígono desde GeoJSON.
+    """Read a polygon from GeoJSON.
 
-    Acepta una geometría, un `Feature` o un `FeatureCollection` con una sola
-    entidad. Si trae el miembro `crs` (GeoJSON 2008) se respeta; si no, se
-    asume EPSG:4326 como dice el RFC 7946.
+    Accepts a geometry, a `Feature` or a `FeatureCollection` with a single
+    feature. A `crs` member (GeoJSON 2008) is honored; without one,
+    EPSG:4326 is assumed, as RFC 7946 says.
 
     Raises:
-        InvalidGeometryError: Si el GeoJSON no se puede leer o trae varias entidades.
+        InvalidGeometryError: If the GeoJSON cannot be read or has several features.
     """
     geometry_data = _single_geometry(data)
     try:
@@ -58,18 +58,18 @@ def parse_geojson(data: Mapping[str, Any]) -> SiteInput:
 
 
 def prepare_site_geometry(geometry: BaseGeometry, source_crs: str) -> SiteGeometry:
-    """Valida un polígono, aplica reparaciones mínimas y lo pasa a `AREA_CRS`.
+    """Validate a polygon, apply minimal repairs and move it to `AREA_CRS`.
 
     Args:
-        geometry: Polígono o multipolígono de entrada.
-        source_crs: CRS de `geometry`.
+        geometry: Input polygon or multipolygon.
+        source_crs: CRS of `geometry`.
 
     Returns:
-        La geometría válida, en EPSG:3310, con anillos exteriores antihorarios.
+        The valid geometry, in EPSG:3310, with counter-clockwise exterior rings.
 
     Raises:
-        InvalidGeometryError: Si está vacía, no es poligonal, es inválida, no
-            tiene área o su CRS no existe.
+        InvalidGeometryError: If it is empty, not polygonal, invalid, has no
+            area, or its CRS does not exist.
     """
     polygon = _require_polygon(geometry)
     polygon = _repair_harmless_issues(polygon)
@@ -83,13 +83,13 @@ def prepare_site_geometry(geometry: BaseGeometry, source_crs: str) -> SiteGeomet
 
 
 def keep_polygonal(geometry: BaseGeometry) -> SiteGeometry | None:
-    """Conserva solo la parte con área de una geometría.
+    """Keep only the part of a geometry that has area.
 
-    Recortar o reparar puede dejar líneas o puntos sueltos dentro de una
-    `GeometryCollection`; aquí se descartan.
+    Clipping or repairing can leave stray lines or points inside a
+    `GeometryCollection`; they are dropped here.
 
     Returns:
-        Un `Polygon` o `MultiPolygon`, o `None` si no queda área.
+        A `Polygon` or `MultiPolygon`, or `None` if no area is left.
     """
     if isinstance(geometry, Polygon | MultiPolygon):
         return None if geometry.is_empty else geometry

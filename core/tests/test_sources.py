@@ -62,7 +62,7 @@ def test_zones_intersecting_returns_class_and_geometry(registry: LayerRegistry) 
 
 def test_zones_touching_only_the_bounding_box_are_excluded(registry: LayerRegistry) -> None:
     source = GeoPackageLayerSource(registry)
-    # Franjas izquierda y superior: su envolvente cubre la zona X, pero no la toca.
+    # Left and top strips: their envelope covers zone X, but they do not touch it.
     l_shape = box(0, 0, 30, 30).difference(box(1, 0, 30, 29))
 
     zones = source.zones_intersecting(registry.get("flood"), l_shape)

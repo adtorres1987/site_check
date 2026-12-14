@@ -1,8 +1,8 @@
-"""Convierte resultados y errores del núcleo en JSON.
+"""Turn core results and errors into JSON.
 
-Es el formato común del servidor (QGIS Server) y de la API web: los dos usan
-estas funciones, así que no pueden dar números distintos para el mismo terreno.
-Las geometrías salen en GeoJSON, en `WEB_CRS` (EPSG:4326), listas para MapLibre.
+It is the shared format of the server (QGIS Server) and the web API: both use
+these functions, so they cannot give different numbers for the same site.
+Geometries come out as GeoJSON, in `WEB_CRS` (EPSG:4326), ready for MapLibre.
 """
 
 import json
@@ -18,22 +18,22 @@ from site_check_core.settings import AREA_CRS, WEB_CRS
 from site_check_core.tabulate import NO_DATA_CLASS, result_rows
 
 RESULT_SCHEMA_VERSION = 1
-"""Versión del formato JSON; súbela si cambia de forma incompatible."""
+"""Version of the JSON format; bump it on an incompatible change."""
 
 
 def result_to_dict(result: SiteCheckResult) -> dict[str, Any]:
-    """Convierte el resultado de un análisis en un diccionario apto para JSON.
+    """Turn the result of an analysis into a JSON-ready dictionary.
 
-    Los porcentajes y áreas son los del núcleo, sin redondear. Cada capa trae
-    sus clases (incluida "No data", sin geometría) con la fuente y la fecha.
+    Percentages and areas are the core's, not rounded. Each layer carries
+    its classes (including "No data", without geometry) with the source and date.
 
     Args:
-        result: Resultado de `analyze_site`.
+        result: Result of `analyze_site`.
 
     Returns:
-        Un diccionario con `schema_version`, `region`, `site_area_m2`, `site`
-        (GeoJSON), `layers` y `jurisdictions` (todas las ciudades del terreno con su
-        área y %, sin filtrar; vacía si no hay capa de ciudades).
+        A dictionary with `schema_version`, `region`, `site_area_m2`, `site`
+        (GeoJSON), `layers` and `jurisdictions` (every city of the site with its
+        area and %, unfiltered; empty without a city layer).
     """
     return {
         "schema_version": RESULT_SCHEMA_VERSION,
@@ -55,10 +55,10 @@ def _jurisdictions(city: LayerResult | None) -> list[dict[str, Any]]:
 
 
 def error_to_dict(error: SiteCheckError) -> dict[str, str]:
-    """Convierte un error del núcleo en un diccionario apto para JSON.
+    """Turn a core error into a JSON-ready dictionary.
 
     Args:
-        error: Error de dominio (`InvalidGeometryError`, `OutOfRegionError`...).
+        error: Domain error (`InvalidGeometryError`, `OutOfRegionError`...).
 
     Returns:
         `{"error": <tipo>, "message": <mensaje legible>}`.

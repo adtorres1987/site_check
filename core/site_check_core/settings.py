@@ -1,8 +1,8 @@
-"""Configuración central de Site Check.
+"""Central Site Check settings.
 
-Los valores fijos del dominio (CRS, región) son constantes con nombre. Las rutas
-se pueden sobrescribir con variables de entorno para que cada interfaz (QGIS,
-Docker, CI) apunte a sus propios datos sin tocar el código.
+Fixed domain values (CRS, region) are named constants. Paths can be
+overridden with environment variables, so each interface (QGIS,
+Docker, CI) points at its own data without touching the code.
 """
 
 import math
@@ -11,52 +11,52 @@ from dataclasses import dataclass
 from pathlib import Path
 
 AREA_CRS = "EPSG:3310"
-"""CRS para calcular áreas: California Albers (metros, igual área)."""
+"""CRS for computing areas: California Albers (meters, equal area)."""
 
 WEB_CRS = "EPSG:4326"
-"""CRS de entrada y salida para la web (WGS 84)."""
+"""Input and output CRS for the web (WGS 84)."""
 
 AREA_TOLERANCE_PCT = 1.0
-"""Diferencia máxima aceptada (puntos porcentuales) contra un cálculo de referencia."""
+"""Largest accepted difference (percentage points) against a reference computation."""
 
 REGION_OUTSIDE_TOLERANCE_PCT = 1.0
-"""% máximo del terreno que puede quedar fuera de la región (diferencias de digitalización)."""
+"""Largest % of the site that may fall outside the region (digitizing differences)."""
 
 M2_PER_KM2 = 1_000_000.0
 
 MIN_CITY_SHARE_PCT = 1.0
-"""% mínimo del terreno para nombrar una ciudad: lo menor suele ser desalineación de los datos."""
+"""Smallest % of the site for naming a city: less is usually data misalignment."""
 
 MAX_BODY_BYTES = 5 * 1024 * 1024
-"""Tamaño máximo del cuerpo de una petición (5 MiB): sobra para el polígono de un terreno."""
+"""Largest request body (5 MiB): far more than a site polygon needs."""
 
 DEFAULT_MAX_SITE_AREA_KM2 = 50.0
-"""Área máxima de un terreno (50 km², unas 12,350 acres): cubre proyectos solares grandes."""
+"""Largest site area (50 km², about 12,350 acres): it covers large solar projects."""
 
 MAX_SITE_AREA_ENV = "SITE_CHECK_MAX_SITE_AREA_KM2"
-"""Variable de entorno que sobrescribe el área máxima, en km²."""
+"""Environment variable that overrides the maximum area, in km²."""
 
 DEFAULT_MIN_SITE_AREA_M2 = 1.0
-"""Área mínima de un terreno: menos es un polígono degenerado o con el CRS equivocado."""
+"""Smallest site area: less is a degenerate polygon or the wrong CRS."""
 
 MIN_SITE_AREA_ENV = "SITE_CHECK_MIN_SITE_AREA_M2"
-"""Variable de entorno que sobrescribe el área mínima, en m²."""
+"""Environment variable that overrides the minimum area, in m²."""
 
 REFERENCE_DATA_DIR_ENV = "SITE_CHECK_REFERENCE_DIR"
-"""Variable de entorno que sobrescribe la carpeta de capas de referencia."""
+"""Environment variable that overrides the reference layer folder."""
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 @dataclass(frozen=True)
 class Region:
-    """Región que cubre el análisis.
+    """Region the analysis covers.
 
     Attributes:
-        name: Nombre legible, usado en reportes y mensajes de error.
-        state_fips: Código FIPS del estado.
-        county_geoid: GEOID del condado según el Census (estado + condado).
-        county_name: Nombre del condado como lo escribe CDTFA en sus límites de ciudades.
+        name: Readable name, used in reports and error messages.
+        state_fips: State FIPS code.
+        county_geoid: County GEOID per the Census (state + county).
+        county_name: County name as CDTFA writes it in its city boundaries.
     """
 
     name: str
@@ -74,11 +74,11 @@ REGION = Region(
 
 
 def reference_data_dir() -> Path:
-    """Devuelve la carpeta donde viven los GeoPackage de referencia.
+    """Return the folder where the reference GeoPackages live.
 
     Returns:
-        La ruta de `SITE_CHECK_REFERENCE_DIR` si está definida; si no,
-        `data/reference/` dentro del repositorio.
+        The path in `SITE_CHECK_REFERENCE_DIR` if it is set; otherwise
+        `data/reference/` inside the repository.
     """
     override = os.environ.get(REFERENCE_DATA_DIR_ENV)
     if override:
@@ -87,26 +87,26 @@ def reference_data_dir() -> Path:
 
 
 def max_site_area_m2() -> float:
-    """Devuelve el área máxima de un terreno, en m².
+    """Return the maximum site area, in m².
 
     Returns:
-        `SITE_CHECK_MAX_SITE_AREA_KM2` (en km²) si está definida; si no,
+        `SITE_CHECK_MAX_SITE_AREA_KM2` (in km²) if it is set; otherwise
         `DEFAULT_MAX_SITE_AREA_KM2`.
 
     Raises:
-        ValueError: Si la variable no es un número finito mayor que cero.
+        ValueError: If the variable is not a finite number greater than zero.
     """
     return _positive_env(MAX_SITE_AREA_ENV, DEFAULT_MAX_SITE_AREA_KM2) * M2_PER_KM2
 
 
 def min_site_area_m2() -> float:
-    """Devuelve el área mínima de un terreno, en m².
+    """Return the minimum site area, in m².
 
     Returns:
-        `SITE_CHECK_MIN_SITE_AREA_M2` si está definida; si no, `DEFAULT_MIN_SITE_AREA_M2`.
+        `SITE_CHECK_MIN_SITE_AREA_M2` if it is set; otherwise `DEFAULT_MIN_SITE_AREA_M2`.
 
     Raises:
-        ValueError: Si la variable no es un número finito mayor que cero.
+        ValueError: If the variable is not a finite number greater than zero.
     """
     return _positive_env(MIN_SITE_AREA_ENV, DEFAULT_MIN_SITE_AREA_M2)
 
