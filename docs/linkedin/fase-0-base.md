@@ -1,6 +1,6 @@
-# Fase 0 · Base — post de LinkedIn
+# Phase 0 · Base — LinkedIn post
 
-## Versión en español
+## Spanish version
 
 El primer servicio "oficial" de riesgo de incendio en California que encontré seguía mostrando mapas de 2007.
 
@@ -32,13 +32,13 @@ How do you check that the public data you rely on is still current?
 
 #GIS #QGIS #Python #OpenData #California
 
-## Notas para publicar
+## Publishing notes
 
-- Imagen: [`fase-0-base.png`](fase-0-base.png), exportada desde un Print Layout de QGIS. Muestra `border_high_very_high` sobre `fhsz_sra` (Moderate, High y Very High) con un mapa base de OSM, una leyenda, el título "One parcel, two fire-risk levels: 50% High · 50% Very High" y los créditos de OSM y CAL FIRE. Segunda imagen opcional: la consola de Python con las 12 líneas `OK`.
-- Datos usados en el post (verificados en el Registro de progreso):
-  - Área del condado: 52,073 km² (límite de TIGERweb, en EPSG:3310).
-  - 5 polígonos de prueba; 12/12 comprobaciones coinciden con QGIS 4.0.3 (revisión de David, 2026-12-03).
-  - 26 tests en verde con ruff, mypy y pytest; CI de GitHub Actions en verde (commit `6e4f71d`).
-  - El servicio de `services.gis.ca.gov` muestra las capas "State Responsibility Areas (2007)" y "Local Responsibility Areas (2011)".
-  - SRA: mapa del 29-sep-2023, vigente desde el 1-abr-2024. LRA: mapa recomendado del 24-mar-2025 (metadatos del servicio de CAL FIRE).
-- Revisar antes de publicar: el gancho dice "mapas de 2007". El servicio estatal también incluye una capa LRA de 2011; la de SRA es la de 2007.
+- Image: [`fase-0-base.png`](fase-0-base.png), exported from a QGIS Print Layout. It shows `border_high_very_high` over `fhsz_sra` (Moderate, High and Very High) on an OSM basemap, with a legend, the title "One parcel, two fire-risk levels: 50% High · 50% Very High" and the OSM and CAL FIRE credits. Optional second image: the Python console with the 12 `OK` lines.
+- Data used in the post (checked in the Progress log):
+  - County area: 52,073 km² (TIGERweb boundary, in EPSG:3310).
+  - 5 test polygons; 12/12 checks match QGIS 4.0.3 (David's review, 2026-12-03).
+  - 26 tests passing with ruff, mypy and pytest; GitHub Actions CI green (commit `6e4f71d`).
+  - The `services.gis.ca.gov` service shows the layers "State Responsibility Areas (2007)" and "Local Responsibility Areas (2011)".
+  - SRA: map dated Sept 29, 2023, in effect since April 1, 2024. LRA: recommended map dated March 24, 2025 (CAL FIRE service metadata).
+- Check before publishing: the hook says "2007 maps". The state service also has a 2011 LRA layer; the SRA one is from 2007.

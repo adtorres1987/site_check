@@ -1,6 +1,6 @@
-# Fase 2 · Servidor + web — post de LinkedIn
+# Phase 2 · Server + web — LinkedIn post
 
-## Versión en español
+## Spanish version
 
 Un solo GeoJSON mal formado colgaba mi servidor para todos.
 
@@ -32,13 +32,13 @@ How do you keep a single error from taking down your whole service?
 
 #GIS #QGIS #Python #FastAPI #OpenData
 
-## Notas para publicar
+## Publishing notes
 
-- Imagen sugerida: captura de la web (`localhost:3000`) con un resultado sobre el mapa: panel lateral con "Find an address", "City: …" y las tarjetas de capas, y el mapa con las zonas pintadas. Por ejemplo `data/test_polygons/border_high_very_high.geojson` (50/50 Very High y High). GIF opcional: buscar una dirección → dibujar el terreno → "Analyze site" → descargar el PDF. Evita usar en la imagen direcciones de particulares: un edificio público o un polígono de prueba.
-- Datos usados en el post (verificados en el Registro de progreso):
-  - Mismo resultado en Desktop (`qgis_process`), QGIS Server y la API que usa la web para los 5 polígonos de prueba: diferencia máxima 5.8e-10 puntos; el bowtie da el mismo error en los tres (criterio 1, 2026-12-08; repetido el 2026-12-14 tras 2.9).
-  - "Menos de 0.1 s": API 0.02–0.04 s en terrenos de 16 ha (criterio 2) y 0.04–0.06 s el 2026-12-14; del clic al resultado en la web, 0.2–0.65 s.
-  - 3 usuarios externos (agente inmobiliario, persona sin perfil técnico, estudiante GIS) llegaron al PDF en ~5–6 min sin trabarse; sus comentarios dieron las tareas 2.6–2.10 (criterio 4, 2026-12-14).
-  - El "GeoJSON mal formado": un `"crs": "x"` enviado directo al servicio SITECHECK dejaba QGIS Server sin responder a todas las peticiones siguientes hasta reiniciarlo a mano (bug de la auditoría, 2026-12-09, commit `2e15566`).
-  - Recuperación: con QGIS Server congelado con `SIGSTOP`, se reinició solo a los ~95 s y volvió a estar sano a los ~110 s (`init: true` + `server/healthcheck.sh`, 3 fallos seguidos).
-- Revisar antes de publicar: el post menciona el bug como ya corregido. No incluye URLs internas ni datos de los usuarios de prueba.
+- Suggested image: a screenshot of the web app (`localhost:3000`) with a result on the map: the side panel with "Find an address", "City: …" and the layer cards, and the map with the zones painted. For example `data/test_polygons/border_high_very_high.geojson` (50/50 Very High and High). Optional GIF: search an address → draw the site → "Analyze site" → download the PDF. Do not show private people's addresses in the image: use a public building or a test polygon.
+- Data used in the post (checked in the Progress log):
+  - Same result in Desktop (`qgis_process`), QGIS Server and the API the web uses for the 5 test polygons: largest difference 5.8e-10 points; the bowtie gives the same error in all three (criterion 1, 2026-12-08; repeated on 2026-12-14 after 2.9).
+  - "Under 0.1 s": API 0.02–0.04 s for 16 ha sites (criterion 2) and 0.04–0.06 s on 2026-12-14; from click to result in the web, 0.2–0.65 s.
+  - 3 outside testers (a real estate agent, a non-technical person, a GIS student) reached the PDF in ~5–6 min without getting stuck; their feedback became tasks 2.6–2.10 (criterion 4, 2026-12-14).
+  - The "malformed GeoJSON": a `"crs": "x"` sent straight to the SITECHECK service left QGIS Server unable to answer every following request until it was restarted by hand (audit bug, 2026-12-09, commit `2e15566`).
+  - Recovery: with QGIS Server frozen with `SIGSTOP`, it restarted on its own at ~95 s and was healthy again at ~110 s (`init: true` + `server/healthcheck.sh`, 3 failures in a row).
+- Check before publishing: the post presents the bug as already fixed. It has no internal URLs and no data about the testers.

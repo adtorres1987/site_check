@@ -1,6 +1,6 @@
-# Fase 1 · MVP en QGIS — post de LinkedIn
+# Phase 1 · MVP in QGIS — LinkedIn post
 
-## Versión en español
+## Spanish version
 
 Mismo terreno, mismo código, dos versiones de PROJ… y dos resultados distintos.
 
@@ -32,13 +32,13 @@ Has a library update ever changed one of your results without telling you?
 
 #GIS #QGIS #Python #OpenData #California
 
-## Notas para publicar
+## Publishing notes
 
-- Imagen: [`fase-1-mvp-qgis.png`](fase-1-mvp-qgis.png) (2550 × 2550, cuadrada), recorte del PDF de Site Check para la parcela 029829534: encabezado, los tres mapas con su leyenda (SRA High 62.84 % / Very High 37.16 %, LRA No data, NFHL X) y la tabla de SRA. Segunda imagen opcional: la captura del visor de OSFM que dice "High" para el centro de la misma parcela, para mostrar el contraste del post.
-- Datos usados en el post (verificados en el Registro de progreso):
-  - 4 de 4 parcelas reales coinciden con el FHSZ Viewer de OSFM y el Flood Map Service Center de FEMA: 029714119 (LRA High, X), 029829205 (SRA Very High, X), 029829220 (SRA Very High, X), 029829534 (SRA High, X). Revisión de David, 2026-12-07.
-  - 029829534: el visor de OSFM dice "The geographic center of this parcel is located in a High Fire Hazard Severity Zone"; Site Check da SRA High 62.84 % / Very High 37.16 % (el post redondea a 37 %).
-  - Diferencia de hasta 0.03 puntos (NFHL D 72.44 frente a 72.47) en entradas EPSG:4326: PROJ 9.7.1 (QGIS 4.0.3) elegía "NAD83 to WGS 84 (54)" y PROJ 9.8 la (1), con 12 cm de desplazamiento. Corregido con un desplazamiento de datum nulo fijo (commit `7af2100`) y el test `test_wgs84_input_uses_a_null_datum_shift_to_nad83`.
-  - Mac (QGIS 4.0.3, PROJ 9.7.1) y Windows (QGIS 4.4.0, PROJ 9.8.1): porcentajes idénticos al centésimo en las 4 parcelas (2026-12-07).
-  - El algoritmo corre desde la caja de herramientas y desde `qgis_process run sitecheck:analyzesite` (criterio 2 de la puerta).
-- Revisar antes de publicar: los APN son datos públicos del condado (sin dueño ni dirección), pero si prefieres, recorta el número de APN de la imagen.
+- Image: [`fase-1-mvp-qgis.png`](fase-1-mvp-qgis.png) (2550 × 2550, square), a crop of the Site Check PDF for parcel 029829534: header, the three maps with their legend (SRA High 62.84 % / Very High 37.16 %, LRA No data, NFHL X) and the SRA table. Optional second image: the screenshot of the OSFM viewer that says "High" for the center of the same parcel, to show the contrast in the post.
+- Data used in the post (checked in the Progress log):
+  - 4 of 4 real parcels match the OSFM FHSZ Viewer and FEMA's Flood Map Service Center: 029714119 (LRA High, X), 029829205 (SRA Very High, X), 029829220 (SRA Very High, X), 029829534 (SRA High, X). David's review, 2026-12-07.
+  - 029829534: the OSFM viewer says "The geographic center of this parcel is located in a High Fire Hazard Severity Zone"; Site Check gives SRA High 62.84 % / Very High 37.16 % (the post rounds it to 37 %).
+  - Difference of up to 0.03 points (NFHL D 72.44 against 72.47) for EPSG:4326 inputs: PROJ 9.7.1 (QGIS 4.0.3) picked "NAD83 to WGS 84 (54)" and PROJ 9.8 picked (1), 12 cm apart. Fixed with a pinned null datum shift (commit `7af2100`) and the test `test_wgs84_input_uses_a_null_datum_shift_to_nad83`.
+  - Mac (QGIS 4.0.3, PROJ 9.7.1) and Windows (QGIS 4.4.0, PROJ 9.8.1): identical percentages to the hundredth on the 4 parcels (2026-12-07).
+  - The algorithm runs from the toolbox and from `qgis_process run sitecheck:analyzesite` (gate criterion 2).
+- Check before publishing: the APNs are public county data (no owner or address), but if you prefer, crop the APN number out of the image.
