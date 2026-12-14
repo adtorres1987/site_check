@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 
+import { AddressPanel } from "@/components/AddressPanel";
 import { AnalyzePanel } from "@/components/AnalyzePanel";
 import { ErrorNotice } from "@/components/ErrorNotice";
 import { ResultPanel } from "@/components/ResultPanel";
@@ -29,6 +30,7 @@ export function SiteCheckApp() {
   // Un archivo con varios features: el usuario elige cuál analizar.
   const [choices, setChoices] = useState<SiteOption[] | null>(null);
   const [chosenIndex, setChosenIndex] = useState<number | null>(null);
+  const [place, setPlace] = useState<LngLat | null>(null);
   const layer = selectLayer(check.result, layerId);
   const zones = useMemo(() => (layer ? classFeatures(layer) : null), [layer]);
 
@@ -82,6 +84,7 @@ export function SiteCheckApp() {
           <h1>Site Check</h1>
           <p>Fire and flood hazard screening for sites in San Bernardino County, CA.</p>
         </header>
+        <AddressPanel apiUrl={API_URL} onLocate={(match) => setPlace([match.lon, match.lat])} />
         <SitePanel
           drawing={drawing}
           canClear={check.site !== null || check.error !== null || choices !== null}
@@ -109,6 +112,7 @@ export function SiteCheckApp() {
         isDrawing={drawing.isDrawing}
         site={check.result?.site ?? check.site?.preview ?? null}
         zones={zones}
+        place={place}
         onMapClick={handleMapClick}
       />
     </div>

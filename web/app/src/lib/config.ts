@@ -13,6 +13,8 @@ export const INITIAL_CENTER: LngLat = [-116.18, 34.84];
 export const INITIAL_ZOOM = 7;
 export const FIT_PADDING_PX = 60;
 export const MAX_FIT_ZOOM = 17;
+/** Zoom al centrar el mapa en una dirección: se ven la parcela y las calles cercanas. */
+export const ADDRESS_ZOOM = 17;
 
 export const NOTICES = [
   "'No data' means a layer does not cover that part of the site. It does not mean there is no risk.",

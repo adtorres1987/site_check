@@ -3,10 +3,11 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import type { FeatureCollection } from "geojson";
+import maplibregl from "maplibre-gl";
 import { useEffect, useRef } from "react";
 
 import { useMapLibre } from "@/hooks/useMapLibre";
-import { FIT_PADDING_PX, MAX_FIT_ZOOM } from "@/lib/config";
+import { ADDRESS_ZOOM, FIT_PADDING_PX, MAX_FIT_ZOOM } from "@/lib/config";
 import { draftFeatures, type LngLat } from "@/lib/drawing";
 import { boundsOf, outlineOf } from "@/lib/geometry";
 import { setSourceData, SOURCES } from "@/lib/mapLayers";
@@ -19,11 +20,13 @@ interface MapViewProps {
   isDrawing: boolean;
   site: SiteGeometry | null;
   zones: FeatureCollection | null;
+  /** Dirección buscada: el mapa vuela hasta ella y la marca. */
+  place: LngLat | null;
   onMapClick: (lngLat: LngLat) => void;
 }
 
 /** Mapa con el terreno, las zonas de la capa elegida y el dibujo en curso. */
-export default function MapView({ draft, isDrawing, site, zones, onMapClick }: MapViewProps) {
+export default function MapView({ draft, isDrawing, site, zones, place, onMapClick }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const map = useMapLibre(container, onMapClick);
 
@@ -40,6 +43,15 @@ export default function MapView({ draft, isDrawing, site, zones, onMapClick }: M
     setSourceData(map, SOURCES.site, site ? outlineOf(site) : null);
     if (site) map.fitBounds(boundsOf(site), { padding: FIT_PADDING_PX, maxZoom: MAX_FIT_ZOOM });
   }, [map, site]);
+
+  useEffect(() => {
+    if (!map || !place) return;
+    map.flyTo({ center: place, zoom: ADDRESS_ZOOM });
+    const marker = new maplibregl.Marker().setLngLat(place).addTo(map);
+    return () => {
+      marker.remove();
+    };
+  }, [map, place]);
 
   useEffect(() => {
     if (!map) return;

@@ -1,5 +1,5 @@
 /** Cliente de la API de Site Check (`web/api/`). */
-import { RESULT_SCHEMA_VERSION, type ApiErrorBody, type SiteCheckResult } from "@/lib/types";
+import { RESULT_SCHEMA_VERSION, type AddressMatch, type ApiErrorBody, type SiteCheckResult } from "@/lib/types";
 
 export const DEFAULT_REPORT_FILE_NAME = "site-check.pdf";
 const FILE_NAME_PATTERN = /filename="([^"]+)"/;
@@ -13,6 +13,8 @@ export interface ApiOptions {
 export type AnalyzeOutcome = { ok: true; result: SiteCheckResult } | { ok: false; error: ApiErrorBody };
 
 export type ReportOutcome = { ok: true; blob: Blob; fileName: string } | { ok: false; error: ApiErrorBody };
+
+export type GeocodeOutcome = { ok: true; matches: AddressMatch[] } | { ok: false; error: ApiErrorBody };
 
 /** Pide el análisis del terreno (`POST /api/analyze`). Nunca lanza: los fallos vienen en `error`. */
 export async function analyzeSite(body: string, options: ApiOptions): Promise<AnalyzeOutcome> {
@@ -37,10 +39,27 @@ export async function requestReport(body: string, siteName: string, options: Api
   return { ok: true, blob: await response.blob(), fileName };
 }
 
-async function post(url: string, body: string, options: ApiOptions): Promise<Response | ApiErrorBody> {
+/** Busca una dirección (`GET /api/geocode`): hasta 5 posiciones. Nunca lanza. */
+export async function geocodeAddress(address: string, options: ApiOptions): Promise<GeocodeOutcome> {
+  const query = new URLSearchParams({ address });
+  const response = await send(`${options.apiUrl}/api/geocode?${query}`, undefined, options);
+  if (!(response instanceof Response)) return { ok: false, error: response };
+  if (!response.ok) return { ok: false, error: await errorOf(response) };
+  const payload = (await jsonOrNull(response)) as { matches?: unknown } | null;
+  if (!Array.isArray(payload?.matches)) {
+    return { ok: false, error: unexpected("The address search came back in a format this page does not know.") };
+  }
+  return { ok: true, matches: payload.matches as AddressMatch[] };
+}
+
+function post(url: string, body: string, options: ApiOptions): Promise<Response | ApiErrorBody> {
+  return send(url, { method: "POST", body, headers: { "Content-Type": "application/json" } }, options);
+}
+
+async function send(url: string, init: RequestInit | undefined, options: ApiOptions): Promise<Response | ApiErrorBody> {
   const fetcher = options.fetcher ?? fetch;
   try {
-    return await fetcher(url, { method: "POST", body, headers: { "Content-Type": "application/json" } });
+    return await fetcher(url, init);
   } catch {
     return {
       error: "NetworkError",

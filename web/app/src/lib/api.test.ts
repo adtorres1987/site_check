@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { analyzeSite, requestReport } from "@/lib/api";
+import { analyzeSite, geocodeAddress, requestReport } from "@/lib/api";
 import type { SiteCheckResult } from "@/lib/types";
 
 const API_URL = "http://api.test";
@@ -113,5 +113,42 @@ describe("requestReport", () => {
     const outcome = await requestReport(BODY, "", { apiUrl: API_URL, fetcher: fakeFetch(json(400, error)) });
 
     expect(outcome).toEqual({ ok: false, error });
+  });
+});
+
+describe("geocodeAddress", () => {
+  const MATCH = { address: "385 N ARROWHEAD AVE, SAN BERNARDINO, CA, 92415", lon: -117.29, lat: 34.11 };
+
+  it("asks the API for the address and returns its matches", async () => {
+    const calls: Call[] = [];
+
+    const outcome = await geocodeAddress("385 N Arrowhead Ave", {
+      apiUrl: API_URL,
+      fetcher: fakeFetch(json(200, { matches: [MATCH] }), calls),
+    });
+
+    expect(outcome).toEqual({ ok: true, matches: [MATCH] });
+    expect(calls[0].url).toBe(`${API_URL}/api/geocode?address=385+N+Arrowhead+Ave`);
+    expect(calls[0].init?.method ?? "GET").toBe("GET");
+  });
+
+  it("returns the API error", async () => {
+    const error = { error: "GeocoderUnavailable", message: "down" };
+
+    const outcome = await geocodeAddress("x", { apiUrl: API_URL, fetcher: fakeFetch(json(503, error)) });
+
+    expect(outcome).toEqual({ ok: false, error });
+  });
+
+  it("explains a network failure", async () => {
+    const outcome = await geocodeAddress("x", { apiUrl: API_URL, fetcher: fakeFetch(new TypeError("offline")) });
+
+    expect(outcome.ok).toBe(false);
+  });
+
+  it("rejects a reply in an unknown format", async () => {
+    const outcome = await geocodeAddress("x", { apiUrl: API_URL, fetcher: fakeFetch(json(200, { nope: 1 })) });
+
+    expect(outcome).toMatchObject({ ok: false, error: { error: "UnexpectedResponse" } });
   });
 });

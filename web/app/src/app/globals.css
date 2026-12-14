@@ -89,6 +89,34 @@ button:disabled {
   font-size: 0.85rem;
 }
 
+.search {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.matches {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matches button {
+  width: 100%;
+  text-align: left;
+}
+
 .choice {
   display: grid;
   gap: 0.35rem;

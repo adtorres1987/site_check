@@ -60,3 +60,10 @@ export interface SiteInput {
   /** En EPSG:4326; `null` si el archivo viene en otro CRS. */
   preview: SiteGeometry | null;
 }
+
+/** Una dirección encontrada por `GET /api/geocode`, en EPSG:4326. */
+export interface AddressMatch {
+  address: string;
+  lon: number;
+  lat: number;
+}

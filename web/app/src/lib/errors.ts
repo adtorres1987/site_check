@@ -10,6 +10,8 @@ const ERROR_TITLES: Readonly<Record<string, string>> = {
   LayerUnavailableError: "The reference data is not available",
   ServerUnavailable: "The analysis service is not available",
   NetworkError: "The analysis service is not available",
+  GeocoderUnavailable: "The address search is not available",
+  GeocoderError: "The address search is not available",
 };
 
 const GENERIC_TITLE = "Something went wrong";

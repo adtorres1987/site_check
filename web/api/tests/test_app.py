@@ -270,3 +270,35 @@ async def test_slow_validation_does_not_block_other_requests(
             await analyze
 
     assert finished == ["/api/health", "/api/analyze"]
+
+
+GEOCODER_URL = "http://census.test/geocoder/locations/onelineaddress"
+
+
+def test_geocode_returns_the_matches_of_an_address() -> None:
+    match = {"matchedAddress": "385 N ARROWHEAD AVE", "coordinates": {"x": -117.29, "y": 34.11}}
+
+    def route(request: httpx.Request) -> httpx.Response:
+        assert request.url.host == "census.test"
+        return httpx.Response(200, json={"result": {"addressMatches": [match]}})
+
+    settings = ApiSettings(
+        qgis_server_url=SERVER_URL, allowed_origins=(ORIGIN,), geocoder_url=GEOCODER_URL
+    )
+    with TestClient(create_app(settings, transport=httpx.MockTransport(route))) as client:
+        response = client.get(
+            "/api/geocode", params={"address": "385 N Arrowhead Ave"}, headers={"Origin": ORIGIN}
+        )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "matches": [{"address": "385 N ARROWHEAD AVE", "lon": -117.29, "lat": 34.11}]
+    }
+    assert response.headers["access-control-allow-origin"] == ORIGIN
+
+
+def test_geocode_rejects_an_empty_address(client: TestClient) -> None:
+    response = client.get("/api/geocode", params={"address": " "})
+
+    assert response.status_code == 400
+    assert response.json()["error"] == "InvalidRequest"

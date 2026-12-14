@@ -69,9 +69,12 @@ curl -X POST --data-binary @data/test_polygons/inside_very_high.geojson \
     http://localhost:8090/api/analyze                                       # JSON
 curl -X POST --data-binary @data/test_polygons/inside_very_high.geojson \
     -o report.pdf "http://localhost:8090/api/report?name=APN%20029829534"   # PDF
+curl "http://localhost:8090/api/geocode?address=385+N+Arrowhead+Ave,+San+Bernardino,+CA"   # address search
 ```
 
-Errors use the same JSON as the server: 400 invalid polygon or request (rejected before reaching the server), 413 over 5 MiB, 422 outside the county, under 1 m² or over 50 km², 500 unexpected error, 502 unexpected server reply, 503 server not responding. Every error, 500 included, carries the CORS headers, so the browser can show it. Settings: `SITE_CHECK_QGIS_SERVER_URL` (default `http://localhost:8089/ows/`), `SITE_CHECK_ALLOWED_ORIGINS` (CORS, comma-separated, default `http://localhost:3000`) and `SITE_CHECK_API_PORT` (default 8090). To run it outside Docker: `uvicorn site_check_api.app:app --app-dir web/api --reload`.
+`GET /api/geocode` passes the address to the U.S. Census Geocoder (free, no key; it has no CORS, so the browser cannot call it directly) and returns up to 5 matches as `{"matches": [{"address", "lon", "lat"}]}`. It understands street addresses, not place names. The address is not stored: the API's logs keep the path of each request without its query string. Errors: 400 empty address, 502 unexpected geocoder reply, 503 geocoder not responding.
+
+Errors use the same JSON as the server: 400 invalid polygon or request (rejected before reaching the server), 413 over 5 MiB, 422 outside the county, under 1 m² or over 50 km², 500 unexpected error, 502 unexpected server reply, 503 server not responding. Every error, 500 included, carries the CORS headers, so the browser can show it. Settings: `SITE_CHECK_QGIS_SERVER_URL` (default `http://localhost:8089/ows/`), `SITE_CHECK_ALLOWED_ORIGINS` (CORS, comma-separated, default `http://localhost:3000`), `SITE_CHECK_GEOCODER_URL` (default: the Census `locations/onelineaddress` endpoint) and `SITE_CHECK_API_PORT` (default 8090). To run it outside Docker: `uvicorn site_check_api.app:app --app-dir web/api --reload`.
 
 Integration tests send the 5 test polygons through the running API and compare each answer with `expected.json` and with the core run locally on `data/reference/`; they also check the out-of-county error, the 5 s limit and the PDF. They need the stack up and are skipped otherwise. CI runs them on every push and pull request with the clipped layers in `data/test_polygons/fixtures/` (`SITE_CHECK_DATA_DIR` chooses the folder compose mounts):
 
@@ -81,7 +84,7 @@ SITE_CHECK_API_URL=http://localhost:8090 pytest web/api/tests/test_integration.p
 
 ## Web app
 
-`web/app/` is a Next.js page with a MapLibre map. Draw the site by clicking on the map, or upload a GeoJSON file (any CRS it declares; EPSG:4326 if none). Then analyze it, see each layer's zones on the map in the same colors as the PDF, and download the PDF report. It talks only to the web API.
+`web/app/` is a Next.js page with a MapLibre map. Search an address to find the site, then draw it by clicking on the map, or upload a GeoJSON file (any CRS it declares; EPSG:4326 if none; with several features, you choose one). A help page (`/help`) explains how to get a GeoJSON. Then analyze it, see the site's city and each layer's zones on the map (in the same colors as the PDF), and download the PDF report. It talks only to the web API.
 
 ```bash
 docker compose up -d --build        # QGIS Server + API on localhost:8090

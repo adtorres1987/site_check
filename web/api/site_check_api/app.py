@@ -5,6 +5,7 @@
 Rutas:
     POST /api/analyze          GeoJSON → resultado en JSON (mismo formato que el servidor).
     POST /api/report?name=...  GeoJSON → PDF como descarga.
+    GET  /api/geocode?address= Dirección → hasta 5 posiciones (Census Geocoder).
     GET  /api/health           La API está viva.
 """
 
@@ -12,8 +13,9 @@ import logging
 import re
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import asdict
 from http import HTTPStatus
-from typing import Annotated
+from typing import Annotated, Any
 
 import httpx
 from fastapi import FastAPI, Query, Request, Response
@@ -22,8 +24,15 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from site_check_api.errors import INTERNAL_ERROR, ApiError
+from site_check_api.geocoder import CensusGeocoder, check_address
+from site_check_api.log_privacy import protect_logs
 from site_check_api.qgis_client import QgisServerClient, ServerReply
-from site_check_api.settings import QGIS_SERVER_TIMEOUT_S, ApiSettings, settings_from_env
+from site_check_api.settings import (
+    GEOCODER_TIMEOUT_S,
+    QGIS_SERVER_TIMEOUT_S,
+    ApiSettings,
+    settings_from_env,
+)
 from site_check_api.validation import check_body_size, validate_site_body
 
 REPORT_FILE_PREFIX = "site-check"
@@ -38,7 +47,8 @@ def create_app(
 
     Args:
         settings: Configuración; por defecto se lee del entorno.
-        transport: Transporte HTTP hacia QGIS Server (los tests usan uno falso).
+        transport: Transporte HTTP hacia QGIS Server y el geocodificador (los tests usan
+            uno falso).
 
     Returns:
         La aplicación FastAPI.
@@ -47,8 +57,12 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        async with httpx.AsyncClient(transport=transport, timeout=QGIS_SERVER_TIMEOUT_S) as http:
+        async with (
+            httpx.AsyncClient(transport=transport, timeout=QGIS_SERVER_TIMEOUT_S) as http,
+            httpx.AsyncClient(transport=transport, timeout=GEOCODER_TIMEOUT_S) as geocoder_http,
+        ):
             app.state.qgis = QgisServerClient(http, settings.qgis_server_url)
+            app.state.geocoder = CensusGeocoder(geocoder_http, settings.geocoder_url)
             yield
 
     app = FastAPI(title="Site Check API", lifespan=lifespan)
@@ -80,6 +94,12 @@ def _add_routes(app: FastAPI) -> None:
         if reply.status == HTTPStatus.OK:
             response.headers["Content-Disposition"] = f'attachment; filename="{_file_name(name)}"'
         return response
+
+    @app.get("/api/geocode")
+    async def geocode(request: Request, address: Annotated[str, Query()] = "") -> dict[str, Any]:
+        geocoder: CensusGeocoder = request.app.state.geocoder
+        matches = await geocoder.search(check_address(address))
+        return {"matches": [asdict(match) for match in matches]}
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:
@@ -128,4 +148,5 @@ LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 # Punto de entrada de uvicorn: sin esto, los avisos de la API salen sin fecha ni nivel.
 logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
+protect_logs()
 app = create_app()
