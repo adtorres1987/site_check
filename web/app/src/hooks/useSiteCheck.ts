@@ -61,8 +61,11 @@ export function useSiteCheck(apiUrl: string): SiteCheck {
   const downloadReport = useCallback(
     async (siteName: string) => {
       if (site === null) return;
+      const version = siteVersion.current;
       setStatus("reporting");
       const outcome = await requestReport(site.body, siteName, { apiUrl });
+      // El PDF de un terreno que ya se cambió o se borró se descarta.
+      if (version !== siteVersion.current) return;
       setStatus("idle");
       if (outcome.ok) saveBlob(outcome.blob, outcome.fileName);
       else setError(outcome.error);
