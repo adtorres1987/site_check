@@ -1,9 +1,9 @@
-"""Validación del polígono antes de enviarlo a QGIS Server.
+"""Validation of the polygon before it is sent to QGIS Server.
 
-Usa las mismas funciones del núcleo que el servidor, así un polígono que la API
-acepta es uno que el servidor puede analizar, y el mismo cuerpo da el mismo
-error. Lo que solo el servidor sabe (si cae dentro del condado) se queda en el
-servidor.
+It uses the same core functions as the server, so a polygon the API
+accepts is one the server can analyze, and the same body gets the same
+error. What only the server knows (whether it is inside the county) stays on the
+server.
 """
 
 from http import HTTPStatus
@@ -20,7 +20,7 @@ _PAYLOAD_STATUS = {
 
 
 def check_body_size(size: int) -> None:
-    """Rechaza cuerpos mayores que `MAX_BODY_BYTES` del núcleo.
+    """Reject bodies larger than the core's `MAX_BODY_BYTES`.
 
     Raises:
         ApiError: 413 `RequestTooLarge`.
@@ -32,14 +32,14 @@ def check_body_size(size: int) -> None:
 
 
 def validate_site_body(body: bytes) -> None:
-    """Comprueba que el cuerpo sea un polígono GeoJSON válido.
+    """Check that the body is a valid GeoJSON polygon.
 
     Args:
-        body: Cuerpo de la petición.
+        body: Request body.
 
     Raises:
-        ApiError: 400 `InvalidRequest` si no es un objeto JSON, o 400
-            `InvalidGeometryError` si el polígono no se puede analizar.
+        ApiError: 400 `InvalidRequest` if it is not a JSON object, or 400
+            `InvalidGeometryError` if the polygon cannot be analyzed.
     """
     try:
         site = parse_geojson(payload.load_json_object(body))

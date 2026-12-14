@@ -1,4 +1,4 @@
-"""El buscador de direcciones delante de un Census Geocoder falso (httpx.MockTransport)."""
+"""The address search in front of a fake Census Geocoder (httpx.MockTransport)."""
 
 import asyncio
 import logging

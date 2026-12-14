@@ -1,12 +1,12 @@
-"""Aplicación FastAPI: valida el polígono y lo pasa al servicio SITECHECK.
+"""FastAPI application: it validates the polygon and passes it to the SITECHECK service.
 
     uvicorn site_check_api.app:app --app-dir web/api
 
-Rutas:
-    POST /api/analyze          GeoJSON → resultado en JSON (mismo formato que el servidor).
-    POST /api/report?name=...  GeoJSON → PDF como descarga.
-    GET  /api/geocode?address= Dirección → hasta 5 posiciones (Census Geocoder).
-    GET  /api/health           La API está viva.
+Routes:
+    POST /api/analyze          GeoJSON → JSON result (same format as the server).
+    POST /api/report?name=...  GeoJSON → PDF as a download.
+    GET  /api/geocode?address= Address → up to 5 positions (Census Geocoder).
+    GET  /api/health           The API is alive.
 """
 
 import logging
@@ -43,15 +43,15 @@ _LOG = logging.getLogger(__name__)
 def create_app(
     settings: ApiSettings | None = None, transport: httpx.AsyncBaseTransport | None = None
 ) -> FastAPI:
-    """Crea la aplicación.
+    """Create the application.
 
     Args:
-        settings: Configuración; por defecto se lee del entorno.
-        transport: Transporte HTTP hacia QGIS Server y el geocodificador (los tests usan
-            uno falso).
+        settings: Settings; read from the environment by default.
+        transport: HTTP transport to QGIS Server and the geocoder (the tests use
+            a fake one).
 
     Returns:
-        La aplicación FastAPI.
+        The FastAPI application.
     """
     settings = settings or settings_from_env()
 
@@ -66,7 +66,7 @@ def create_app(
             yield
 
     app = FastAPI(title="Site Check API", lifespan=lifespan)
-    # Antes que CORS, para quedar por dentro: así el 500 también lleva las cabeceras CORS.
+    # Before CORS, so it sits inside it: that way the 500 also carries the CORS headers.
     app.middleware("http")(_internal_error_as_json)
     app.add_middleware(
         CORSMiddleware,
@@ -111,7 +111,7 @@ async def _site_body(request: Request) -> bytes:
     async for chunk in request.stream():
         body.extend(chunk)
         check_body_size(len(body))
-    # Validar usa CPU (shapely, pyproj): en un hilo, para no frenar las demás peticiones.
+    # Validating uses CPU (shapely, pyproj): in a thread, so it does not hold up other requests.
     await run_in_threadpool(validate_site_body, bytes(body))
     return bytes(body)
 
@@ -135,7 +135,7 @@ async def _internal_error_as_json(
 ) -> Response:
     try:
         return await call_next(request)
-    except Exception:  # noqa: BLE001 (última red: el error se registra y se responde 500)
+    except Exception:  # noqa: BLE001 (last resort: the error is logged and a 500 is returned)
         _LOG.exception("Unexpected error in %s %s", request.method, request.url.path)
         return JSONResponse(INTERNAL_ERROR.payload(), status_code=INTERNAL_ERROR.status)
 
@@ -146,7 +146,7 @@ async def _api_error_response(_: Request, error: ApiError) -> JSONResponse:
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
-# Punto de entrada de uvicorn: sin esto, los avisos de la API salen sin fecha ni nivel.
+# uvicorn entry point: without this, the API's messages come out with no date or level.
 logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
 protect_logs()
 app = create_app()

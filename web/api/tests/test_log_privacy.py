@@ -1,4 +1,4 @@
-"""Los logs no guardan lo que escribe el usuario en la URL (direcciones, nombres de terreno)."""
+"""The logs do not keep what the user types in the URL (addresses, site names)."""
 
 import logging
 
@@ -6,7 +6,7 @@ from site_check_api.log_privacy import QueryStringFilter, protect_logs
 
 
 def _access_record(path: str) -> logging.LogRecord:
-    # Así arma uvicorn cada línea de su access log.
+    # This is how uvicorn builds each line of its access log.
     args = ("172.24.0.1:64796", "GET", path, "1.1", 200)
     return logging.LogRecord(
         "uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d', args, None

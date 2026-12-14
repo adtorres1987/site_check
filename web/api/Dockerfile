@@ -1,11 +1,11 @@
-# API web de Site Check (FastAPI). Se construye y arranca con docker-compose.yml.
+# Site Check web API (FastAPI). Built and started with docker-compose.yml.
 #
-# La API solo valida el polígono: el análisis lo hace QGIS Server, así los números
-# salen siempre del mismo sitio aunque aquí haya otras versiones de PROJ o GEOS.
+# The API only validates the polygon: QGIS Server runs the analysis, so the numbers
+# always come from the same place even if this image has other PROJ or GEOS versions.
 FROM python:3.12-slim
 
 WORKDIR /app
-# Dependencias exactas (versiones y hashes) desde uv.lock; el paquete va después, sin dependencias.
+# Exact dependencies (versions and hashes) from uv.lock; the package goes after, without dependencies.
 ARG UV_VERSION=0.13.15
 COPY pyproject.toml uv.lock README.md ./
 RUN pip install --no-cache-dir "uv==${UV_VERSION}" \

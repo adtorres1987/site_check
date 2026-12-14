@@ -1,12 +1,12 @@
-"""Integración: los 5 polígonos de prueba contra la API real (FastAPI → QGIS Server).
+"""Integration: the 5 test polygons against the real API (FastAPI → QGIS Server).
 
-Se salta si no hay API. Para correrlo:
+It is skipped without an API. To run it:
 
     docker compose up -d --build
     SITE_CHECK_API_URL=http://localhost:8090 pytest web/api/tests/test_integration.py
 
-Cada polígono se compara con dos referencias: `expected.json` (GeoPandas, sin el
-núcleo, ±1 %) y el núcleo local sobre `data/reference/` (lo que da QGIS Desktop).
+Each polygon is compared with two references: `expected.json` (GeoPandas, without the
+core, ±1 %) and the local core on `data/reference/` (what QGIS Desktop gives).
 """
 
 import io
@@ -39,9 +39,9 @@ NUMERIC_CASES = sorted(name for name, case in EXPECTED.items() if "layers" in ca
 ERROR_CASES = sorted(name for name, case in EXPECTED.items() if "expected_error" in case)
 EXPECTED_AREA_REL_TOLERANCE = 0.001
 CORE_PCT_TOLERANCE = 1e-6
-"""Margen por redondeo entre versiones de PROJ/GEOS frente al núcleo local."""
+"""Margin for rounding between PROJ/GEOS versions against the local core."""
 MAX_RESPONSE_S = 5.0
-"""Puerta de la Fase 2: respuesta en menos de 5 s para un terreno típico."""
+"""Phase 2 gate: an answer in under 5 s for a typical site."""
 TIMEOUT_S = 60
 SAN_FRANCISCO = {
     "type": "Polygon",
@@ -56,7 +56,7 @@ LARGE_SITE = {
         [[-117.3, 34.2], [-117.2, 34.2], [-117.2, 34.3], [-117.3, 34.3], [-117.3, 34.2]]
     ],
 }
-"""Unos 102 km² en las montañas de San Bernardino: más que el máximo de 50 km²."""
+"""About 102 km² in the San Bernardino Mountains: more than the 50 km² maximum."""
 
 pytestmark = pytest.mark.skipif(not API_URL, reason="SITE_CHECK_API_URL is not set")
 

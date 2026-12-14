@@ -1,4 +1,4 @@
-"""Configuración de la API, leída de variables de entorno."""
+"""API settings, read from environment variables."""
 
 import os
 from collections.abc import Mapping
@@ -6,36 +6,36 @@ from dataclasses import dataclass
 
 QGIS_SERVER_URL_ENV = "SITE_CHECK_QGIS_SERVER_URL"
 ALLOWED_ORIGINS_ENV = "SITE_CHECK_ALLOWED_ORIGINS"
-"""Orígenes permitidos por CORS, separados por comas."""
+"""Origins allowed by CORS, comma-separated."""
 
 DEFAULT_QGIS_SERVER_URL = "http://localhost:8089/ows/"
-"""El QGIS Server de `docker-compose.yml` visto desde la máquina local."""
+"""The QGIS Server of `docker-compose.yml` as seen from the local machine."""
 DEFAULT_ALLOWED_ORIGINS = ("http://localhost:3000",)
-"""El servidor de desarrollo de Next.js."""
+"""The Next.js development server."""
 
 QGIS_SERVER_TIMEOUT_S = 30.0
-"""Espera máxima a QGIS Server; un terreno típico tarda menos de 1 s."""
+"""Longest wait for QGIS Server; a typical site takes under 1 s."""
 
 GEOCODER_URL_ENV = "SITE_CHECK_GEOCODER_URL"
 DEFAULT_GEOCODER_URL = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
-"""Census Geocoder de EE. UU.: gratis y sin clave, sin CORS (por eso lo llama la API)."""
+"""U.S. Census Geocoder: free, no key, no CORS (that is why the API calls it)."""
 GEOCODER_BENCHMARK = "Public_AR_Current"
-"""Versión de las direcciones del Census: la más reciente."""
+"""Version of the Census addresses: the most recent one."""
 GEOCODER_TIMEOUT_S = 10.0
-"""Espera máxima al geocodificador; suele responder en menos de 1 s."""
+"""Longest wait for the geocoder; it usually answers in under 1 s."""
 MAX_ADDRESS_CHARS = 200
-"""Una dirección en una línea cabe de sobra; más es un error o un abuso."""
+"""A one-line address fits easily; more is a mistake or abuse."""
 MAX_GEOCODE_MATCHES = 5
 
 
 @dataclass(frozen=True)
 class ApiSettings:
-    """Configuración de la API.
+    """API settings.
 
     Attributes:
-        qgis_server_url: URL `/ows/` de QGIS Server.
-        allowed_origins: Orígenes que pueden llamar a la API desde el navegador.
-        geocoder_url: URL `locations/onelineaddress` del Census Geocoder.
+        qgis_server_url: QGIS Server `/ows/` URL.
+        allowed_origins: Origins that may call the API from the browser.
+        geocoder_url: Census Geocoder `locations/onelineaddress` URL.
     """
 
     qgis_server_url: str
@@ -44,13 +44,13 @@ class ApiSettings:
 
 
 def settings_from_env(env: Mapping[str, str] = os.environ) -> ApiSettings:
-    """Lee la configuración del entorno, con valores por defecto para desarrollo local.
+    """Read the settings from the environment, with defaults for local development.
 
     Args:
-        env: Variables de entorno.
+        env: Environment variables.
 
     Returns:
-        La configuración de la API.
+        The API settings.
     """
     origins = env.get(ALLOWED_ORIGINS_ENV)
     return ApiSettings(

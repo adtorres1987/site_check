@@ -1,11 +1,11 @@
-"""Buscador de direcciones: el Census Geocoder de EE. UU., consultado desde la API.
+"""Address search: the U.S. Census Geocoder, called from the API.
 
-El Census Geocoder no acepta llamadas desde el navegador (no tiene CORS), así que
-la web le pregunta a la API. Es gratis y sin clave, y solo entiende direcciones
-con calle ("123 Main St, Fontana, CA"), no nombres de lugares.
+The Census Geocoder does not accept calls from the browser (it has no CORS), so
+the web asks the API. It is free and needs no key, and it only understands street
+addresses ("123 Main St, Fontana, CA"), not place names.
 
-La dirección que escribe el usuario no se guarda ni se registra: ante un fallo,
-el log lleva solo el estado HTTP del geocodificador.
+The address the user types is neither stored nor logged: on a failure,
+the log only has the geocoder's HTTP status.
 """
 
 import logging
@@ -23,7 +23,7 @@ _LOG = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class AddressMatch:
-    """Una dirección encontrada, con su posición en EPSG:4326."""
+    """An address found, with its position in EPSG:4326."""
 
     address: str
     lon: float
@@ -31,10 +31,10 @@ class AddressMatch:
 
 
 def check_address(address: str) -> str:
-    """Quita los espacios de los extremos y comprueba que haya algo que buscar.
+    """Trim the spaces at both ends and check that there is something to search.
 
     Raises:
-        ApiError: 400 si está vacía o pasa de `MAX_ADDRESS_CHARS` caracteres.
+        ApiError: 400 if it is empty or longer than `MAX_ADDRESS_CHARS` characters.
     """
     trimmed = address.strip()
     if not trimmed:
@@ -49,26 +49,26 @@ def check_address(address: str) -> str:
 
 
 class CensusGeocoder:
-    """Cliente del endpoint `locations/onelineaddress` del Census Geocoder."""
+    """Client of the Census Geocoder `locations/onelineaddress` endpoint."""
 
     def __init__(self, http: httpx.AsyncClient, url: str) -> None:
-        """Crea el cliente.
+        """Create the client.
 
         Args:
-            http: Cliente HTTP compartido (con su timeout).
-            url: URL de `locations/onelineaddress`.
+            http: Shared HTTP client (with its timeout).
+            url: URL of `locations/onelineaddress`.
         """
         self._http = http
         self._url = url
 
     async def search(self, address: str) -> list[AddressMatch]:
-        """Busca una dirección.
+        """Search an address.
 
         Returns:
-            Hasta `MAX_GEOCODE_MATCHES` coincidencias, en el orden del Census; vacía si no hay.
+            Up to `MAX_GEOCODE_MATCHES` matches, in the Census order; empty if there are none.
 
         Raises:
-            ApiError: 503 si el geocodificador no responde, 502 si responde algo inesperado.
+            ApiError: 503 if the geocoder does not answer, 502 if it answers something unexpected.
         """
         params = {"address": address, "benchmark": GEOCODER_BENCHMARK, "format": "json"}
         try:

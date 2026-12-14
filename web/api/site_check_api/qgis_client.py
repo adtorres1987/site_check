@@ -1,7 +1,7 @@
-"""Cliente del servicio SITECHECK de QGIS Server.
+"""Client of the QGIS Server SITECHECK service.
 
-Registra solo los fallos del servidor (no responde, 5xx o una respuesta inesperada);
-los errores del cliente (4xx) son normales y no se registran.
+It logs only server failures (no answer, 5xx or an unexpected response);
+client errors (4xx) are normal and are not logged.
 """
 
 import logging
@@ -16,13 +16,13 @@ SERVICE_NAME = "SITECHECK"
 JSON_CONTENT_TYPE = "application/json"
 PDF_CONTENT_TYPE = "application/pdf"
 LOGGED_BODY_CHARS = 500
-"""Caracteres de la respuesta de QGIS Server que se copian al log ante un fallo."""
+"""Characters of the QGIS Server response copied to the log on a failure."""
 _LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class ServerReply:
-    """Respuesta de QGIS Server, lista para reenviar al cliente."""
+    """QGIS Server response, ready to forward to the client."""
 
     status: int
     content_type: str
@@ -30,31 +30,31 @@ class ServerReply:
 
 
 class QgisServerClient:
-    """Envía polígonos al servicio SITECHECK."""
+    """Send polygons to the SITECHECK service."""
 
     def __init__(self, http: httpx.AsyncClient, url: str) -> None:
-        """Crea el cliente.
+        """Create the client.
 
         Args:
-            http: Cliente HTTP compartido (con su timeout).
-            url: URL `/ows/` de QGIS Server.
+            http: Shared HTTP client (with its timeout).
+            url: QGIS Server `/ows/` URL.
         """
         self._http = http
         self._url = url
 
     async def analyze(self, body: bytes) -> ServerReply:
-        """Pide el análisis en JSON (`REQUEST=Analyze`).
+        """Ask for the analysis as JSON (`REQUEST=Analyze`).
 
         Raises:
-            ApiError: 503 si el servidor no responde, 502 si responde algo inesperado.
+            ApiError: 503 if the server does not answer, 502 if it answers something unexpected.
         """
         return await self._post({"REQUEST": "Analyze"}, body, JSON_CONTENT_TYPE)
 
     async def report(self, body: bytes, site_name: str) -> ServerReply:
-        """Pide el reporte en PDF (`REQUEST=Report`), titulado con `site_name`.
+        """Ask for the PDF report (`REQUEST=Report`), titled with `site_name`.
 
         Raises:
-            ApiError: 503 si el servidor no responde, 502 si responde algo inesperado.
+            ApiError: 503 if the server does not answer, 502 if it answers something unexpected.
         """
         return await self._post({"REQUEST": "Report", "NAME": site_name}, body, PDF_CONTENT_TYPE)
 

@@ -1,4 +1,4 @@
-"""La API delante de un QGIS Server falso (httpx.MockTransport)."""
+"""The API in front of a fake QGIS Server (httpx.MockTransport)."""
 
 import asyncio
 import json
@@ -26,7 +26,7 @@ Handler = Callable[[httpx.Request], httpx.Response]
 
 
 class FakeServer:
-    """QGIS Server falso que guarda las peticiones que recibe."""
+    """Fake QGIS Server that keeps the requests it receives."""
 
     def __init__(self, handler: Handler) -> None:
         self.requests: list[httpx.Request] = []
@@ -212,7 +212,7 @@ def _crashing_server(_: httpx.Request) -> httpx.Response:
 
 
 def test_unexpected_error_is_json_with_cors(caplog: pytest.LogCaptureFixture) -> None:
-    """Regresión: un 500 en texto y sin CORS hacía que la web dijera "no se pudo conectar"."""
+    """Regression: a plain-text 500 without CORS made the web say "could not connect"."""
     for client in _client(FakeServer(_crashing_server)):
         response = client.post("/api/analyze", content=INSIDE, headers={"Origin": ORIGIN})
 
@@ -226,7 +226,7 @@ def test_unexpected_error_is_json_with_cors(caplog: pytest.LogCaptureFixture) ->
 
 
 def test_malformed_crs_is_a_clear_400(client: TestClient, ok_server: FakeServer) -> None:
-    """Regresión: `crs` como texto daba 500 en la API."""
+    """Regression: `crs` as text gave a 500 in the API."""
     site = json.loads(INSIDE)
     site["crs"] = "EPSG:4326"
 
@@ -249,7 +249,7 @@ def anyio_backend() -> str:
 async def test_slow_validation_does_not_block_other_requests(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Regresión: validar un polígono pesado (CPU) frenaba todas las demás peticiones."""
+    """Regression: validating a heavy (CPU) polygon held up every other request."""
     monkeypatch.setattr(
         "site_check_api.app.validate_site_body", lambda _: time.sleep(SLOW_VALIDATION_S)
     )

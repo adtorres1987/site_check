@@ -1,1 +1,1 @@
-"""API web de Site Check: entrada única delante del servicio SITECHECK de QGIS Server."""
+"""Site Check web API: the single entry point in front of the QGIS Server SITECHECK service."""
