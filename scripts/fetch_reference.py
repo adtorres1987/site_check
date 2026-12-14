@@ -1,13 +1,13 @@
-"""Descarga las capas de referencia, las recorta a la región y escribe el manifiesto.
+"""Download the reference layers, clip them to the region and write the manifest.
 
-Uso:
-    python scripts/fetch_reference.py [--out-dir data/reference]
+Usage:
+    python scripts/fetch_reference.py [--out-dir data/reference] [--only <layer_id>]
 
-Por cada fuente de `reference_sources.HAZARD_SOURCES`:
-1. Pide al servicio ArcGIS los ids que tocan el rectángulo del condado.
-2. Descarga las geometrías por bloques de ids (evita el límite de registros).
-3. Repara geometrías, reproyecta a EPSG:3310 y recorta al límite del condado.
-4. Guarda un GeoPackage y registra fuente, URL, fecha y CRS en `manifest.json`.
+For each source in `reference_sources.REFERENCE_SOURCES`:
+1. Ask the ArcGIS service for the ids that touch the county's bounding box.
+2. Download the geometries in chunks of ids (avoids the record limit).
+3. Repair the geometries, reproject them to EPSG:3310 and clip them to the county boundary.
+4. Save a GeoPackage and record the source, URL, date and CRS in `manifest.json`.
 """
 
 import argparse
@@ -43,20 +43,20 @@ Bounds = tuple[float, float, float, float]
 
 
 class FetchError(RuntimeError):
-    """El servicio remoto devolvió un error o un resultado inutilizable."""
+    """The remote service returned an error or an unusable result."""
 
 
 class HttpSession(Protocol):
-    """Lo mínimo que se usa de `requests.Session` (permite tests sin red)."""
+    """The little of `requests.Session` that is used (allows tests without network)."""
 
     def post(self, url: str, data: dict[str, Any], *, timeout: float) -> Any:
-        """Envía un POST de formulario y devuelve la respuesta."""
+        """Send a form POST and return the response."""
         ...
 
 
 @dataclass(frozen=True)
 class LayerRecord:
-    """Resultado de descargar una capa, listo para el manifiesto."""
+    """Result of downloading a layer, ready for the manifest."""
 
     source: ReferenceSource
     file_name: str
@@ -66,10 +66,10 @@ class LayerRecord:
 
 
 def chunked(items: Sequence[int], size: int) -> list[list[int]]:
-    """Parte una secuencia en bloques de tamaño fijo (el último puede ser menor).
+    """Split a sequence into fixed-size chunks (the last one may be smaller).
 
     Raises:
-        ValueError: Si `size` no es positivo.
+        ValueError: If `size` is not positive.
     """
     if size <= 0:
         raise ValueError(f"Chunk size must be positive, got {size}")
@@ -79,15 +79,15 @@ def chunked(items: Sequence[int], size: int) -> list[list[int]]:
 def clip_to_boundary(
     layer: gpd.GeoDataFrame, boundary: gpd.GeoDataFrame, target_crs: str
 ) -> gpd.GeoDataFrame:
-    """Repara, reproyecta y recorta una capa al límite de la región.
+    """Repair, reproject and clip a layer to the region boundary.
 
     Args:
-        layer: Capa de entrada en cualquier CRS.
-        boundary: Límite de la región en cualquier CRS.
-        target_crs: CRS de salida.
+        layer: Input layer in any CRS.
+        boundary: Region boundary in any CRS.
+        target_crs: Output CRS.
 
     Returns:
-        Capa con solo geometrías poligonales, válidas y no vacías.
+        A layer with only polygonal, valid and non-empty geometries.
     """
     repaired = layer.to_crs(target_crs)
     repaired = repaired.set_geometry(repaired.geometry.make_valid())
@@ -98,24 +98,24 @@ def clip_to_boundary(
 
 
 class ArcGisLayerClient:
-    """Descarga entidades de una capa ArcGIS REST, por bloques de ids."""
+    """Download the features of an ArcGIS REST layer, in chunks of ids."""
 
     def __init__(self, session: HttpSession, chunk_size: int = DEFAULT_CHUNK_SIZE) -> None:
-        """Crea el cliente.
+        """Create the client.
 
         Args:
-            session: Sesión HTTP (normalmente `requests.Session` con reintentos).
-            chunk_size: Cuántos ids pedir por petición.
+            session: HTTP session (usually a `requests.Session` with retries).
+            chunk_size: How many ids to ask for per request.
         """
         self._session = session
         self._chunk_size = chunk_size
 
     def fetch(self, source: ReferenceSource, bounds: Bounds) -> gpd.GeoDataFrame:
-        """Descarga las entidades de `source` que tocan `bounds` (EPSG:4326).
+        """Download the features of `source` that touch `bounds` (EPSG:4326).
 
         Raises:
-            FetchError: Si el servicio falla, no devuelve entidades o devuelve
-                menos entidades que los ids pedidos (descarga incompleta).
+            FetchError: If the service fails, returns no features, or returns
+                fewer features than the ids asked for (incomplete download).
         """
         object_ids = self._fetch_object_ids(source, bounds)
         frames = [self._fetch_chunk(source, ids) for ids in chunked(object_ids, self._chunk_size)]
@@ -159,10 +159,10 @@ class ArcGisLayerClient:
         return gpd.GeoDataFrame.from_features(payload["features"], crs=WEB_CRS)
 
     def query(self, source: ReferenceSource, params: dict[str, str]) -> dict[str, Any]:
-        """Ejecuta `/query` sobre la capa y devuelve el JSON de respuesta.
+        """Run `/query` on the layer and return the JSON response.
 
         Raises:
-            FetchError: Si el servicio responde con un objeto `error`.
+            FetchError: If the service answers with an `error` object.
         """
         response = self._session.post(
             f"{source.layer_url}/query", data=params, timeout=REQUEST_TIMEOUT_S
@@ -176,7 +176,7 @@ class ArcGisLayerClient:
 
 
 def build_manifest(region_name: str, records: Sequence[LayerRecord]) -> dict[str, Any]:
-    """Arma el contenido de `manifest.json` a partir de las capas descargadas."""
+    """Build the content of `manifest.json` from the downloaded layers."""
     return {
         "manifest_version": MANIFEST_VERSION,
         "region": region_name,
@@ -203,14 +203,14 @@ def _manifest_entry(record: LayerRecord) -> dict[str, Any]:
 
 
 def merge_manifest(existing: dict[str, Any], records: Sequence[LayerRecord]) -> dict[str, Any]:
-    """Añade o reemplaza en un manifiesto las capas recién descargadas; el resto no cambia."""
+    """Add or replace the newly downloaded layers in a manifest; the rest is unchanged."""
     layers = dict(existing["layers"])
     layers.update(build_manifest(existing["region"], records)["layers"])
     return {**existing, "layers": layers}
 
 
 def build_session() -> requests.Session:
-    """Crea una sesión HTTP con reintentos y espera exponencial."""
+    """Create an HTTP session with retries and exponential backoff."""
     retry = Retry(
         total=MAX_RETRIES,
         backoff_factor=RETRY_BACKOFF_S,
@@ -223,10 +223,10 @@ def build_session() -> requests.Session:
 
 
 def fetch_region_boundary(client: ArcGisLayerClient) -> gpd.GeoDataFrame:
-    """Descarga el límite del condado configurado en `settings.REGION`.
+    """Download the county boundary set in `settings.REGION`.
 
     Raises:
-        FetchError: Si el servicio no devuelve exactamente un condado.
+        FetchError: If the service does not return exactly one county.
     """
     query = {
         "where": f"GEOID='{REGION.county_geoid}'",
@@ -242,7 +242,7 @@ def fetch_region_boundary(client: ArcGisLayerClient) -> gpd.GeoDataFrame:
 
 
 def save_layer(layer: gpd.GeoDataFrame, source: ReferenceSource, out_dir: Path) -> LayerRecord:
-    """Guarda una capa como GeoPackage y devuelve su registro para el manifiesto."""
+    """Save a layer as a GeoPackage and return its manifest record."""
     file_name = f"{source.layer_id}.gpkg"
     layer.to_file(out_dir / file_name, layer=source.layer_id, driver="GPKG")
     logger.info("%s: %d features saved to %s", source.layer_id, len(layer), file_name)
@@ -256,7 +256,7 @@ def save_layer(layer: gpd.GeoDataFrame, source: ReferenceSource, out_dir: Path) 
 
 
 def fetch_all(out_dir: Path, sources: Sequence[ReferenceSource]) -> list[LayerRecord]:
-    """Descarga el límite de la región y cada capa, y las guarda."""
+    """Download the region boundary and each layer, and save them."""
     out_dir.mkdir(parents=True, exist_ok=True)
     client = ArcGisLayerClient(session=build_session())
     boundary = fetch_region_boundary(client)
@@ -270,7 +270,7 @@ def fetch_clipped(
     sources: Sequence[ReferenceSource],
     out_dir: Path,
 ) -> list[LayerRecord]:
-    """Descarga cada capa dentro del rectángulo de la región, la recorta y la guarda."""
+    """Download each layer inside the region's bounding box, clip it and save it."""
     min_x, min_y, max_x, max_y = (float(value) for value in boundary.total_bounds)
     bounds: Bounds = (min_x, min_y, max_x, max_y)
     records = []
@@ -282,16 +282,16 @@ def fetch_clipped(
 
 
 def write_manifest(out_dir: Path, manifest: dict[str, Any]) -> Path:
-    """Escribe `manifest.json` en `out_dir` y devuelve su ruta."""
+    """Write `manifest.json` in `out_dir` and return its path."""
     path = out_dir / MANIFEST_FILE_NAME
     path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
 
 
 def update_layers(out_dir: Path, sources: Sequence[ReferenceSource]) -> dict[str, Any]:
-    """Descarga solo `sources` y las añade al manifiesto que ya existe en `out_dir`.
+    """Download only `sources` and add them to the manifest that already exists in `out_dir`.
 
-    El límite de la región se descarga para recortar, pero no se vuelve a guardar.
+    The region boundary is downloaded for clipping, but it is not saved again.
     """
     existing = json.loads((out_dir / MANIFEST_FILE_NAME).read_text(encoding="utf-8"))
     client = ArcGisLayerClient(session=build_session())
@@ -300,7 +300,7 @@ def update_layers(out_dir: Path, sources: Sequence[ReferenceSource]) -> dict[str
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
-    """Lee los argumentos: `--out-dir` y, opcionalmente, `--only <layer_id>` (repetible)."""
+    """Read the arguments: `--out-dir` and, optionally, `--only <layer_id>` (repeatable)."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--out-dir", type=Path, default=reference_data_dir())
     parser.add_argument(
@@ -313,7 +313,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Punto de entrada de la línea de comandos."""
+    """Command-line entry point."""
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if args.only:

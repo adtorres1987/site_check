@@ -1,13 +1,13 @@
-"""Empaqueta el plugin de QGIS en un zip instalable.
+"""Package the QGIS plugin as an installable zip.
 
-Uso:
+Usage:
     python scripts/package_plugin.py
 
-Copia el plugin (`qgis_plugin/site_check/`) y el núcleo (`core/site_check_core/`)
-dentro de `site_check/libs/`, sin archivos compilados, y escribe
-`dist/site_check-<versión>.zip`. Se instala en QGIS con
-Complementos → Administrar e instalar complementos → Instalar a partir de ZIP.
-El plugin usa shapely, pyproj y pyogrio del Python incluido en QGIS.
+Copies the plugin (`qgis_plugin/site_check/`) and the core (`core/site_check_core/`)
+into `site_check/libs/`, without compiled files, and writes
+`dist/site_check-<version>.zip`. Install it in QGIS with
+Plugins → Manage and Install Plugins → Install from ZIP.
+The plugin uses shapely, pyproj and pyogrio from the Python that ships with QGIS.
 """
 
 import configparser
@@ -28,7 +28,7 @@ EXCLUDED_SUFFIXES = frozenset({".pyc", ".pyo"})
 
 @dataclass(frozen=True)
 class PluginPackage:
-    """Carpetas de origen y destino del paquete."""
+    """Source and destination folders of the package."""
 
     plugin_dir: Path
     core_dir: Path
@@ -43,10 +43,10 @@ DEFAULT_PACKAGE = PluginPackage(
 
 
 def plugin_version(metadata_path: Path) -> str:
-    """Lee la versión de `metadata.txt`.
+    """Read the version from `metadata.txt`.
 
     Raises:
-        ValueError: Si el archivo no declara `version`.
+        ValueError: If the file does not declare `version`.
     """
     parser = configparser.ConfigParser()
     parser.read(metadata_path, encoding="utf-8")
@@ -57,13 +57,13 @@ def plugin_version(metadata_path: Path) -> str:
 
 
 def validate_metadata(metadata_path: Path) -> None:
-    """Lee cada clave de `metadata.txt` como lo hace QGIS (ConfigParser con interpolación).
+    """Read each key of `metadata.txt` the way QGIS does (ConfigParser with interpolation).
 
-    QGIS omite en silencio al iniciar un plugin cuyo `name`, `description` o
-    `version` no se puede leer; un "%" suelto basta para eso.
+    QGIS silently skips at startup a plugin whose `name`, `description` or
+    `version` cannot be read; a stray "%" is enough for that.
 
     Raises:
-        ValueError: Si alguna clave no se puede leer.
+        ValueError: If a key cannot be read.
     """
     parser = configparser.ConfigParser()
     parser.read(metadata_path, encoding="utf-8")
@@ -75,10 +75,10 @@ def validate_metadata(metadata_path: Path) -> None:
 
 
 def build_plugin_zip(package: PluginPackage) -> Path:
-    """Escribe el zip del plugin con el núcleo en `libs/` y devuelve su ruta.
+    """Write the plugin zip with the core in `libs/` and return its path.
 
     Raises:
-        ValueError: Si `metadata.txt` no se puede leer como lo lee QGIS.
+        ValueError: If `metadata.txt` cannot be read the way QGIS reads it.
     """
     plugin_name = package.plugin_dir.name
     validate_metadata(package.plugin_dir / METADATA_FILE_NAME)
@@ -104,7 +104,7 @@ def _is_packaged(relative: Path) -> bool:
 
 
 def main() -> None:
-    """Empaqueta el plugin con las rutas del repositorio."""
+    """Package the plugin with the repository paths."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     archive = build_plugin_zip(DEFAULT_PACKAGE)
     logger.info("Plugin packaged: %s", archive)

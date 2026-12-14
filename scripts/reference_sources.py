@@ -1,8 +1,8 @@
-"""Catálogo de fuentes públicas que descarga `fetch_reference.py`.
+"""Catalog of the public sources that `fetch_reference.py` downloads.
 
-Cada fuente apunta a una capa de un servicio ArcGIS REST (MapServer o
-FeatureServer). Cambiar una URL o agregar una capa se hace aquí, sin tocar la
-lógica de descarga.
+Each source points at a layer of an ArcGIS REST service (MapServer or
+FeatureServer). Changing a URL or adding a layer is done here, without touching the
+download logic.
 """
 
 from dataclasses import dataclass
@@ -12,19 +12,19 @@ from site_check_core.settings import REGION
 
 @dataclass(frozen=True)
 class ReferenceSource:
-    """Una capa pública que se descarga y recorta a la región.
+    """A public layer that is downloaded and clipped to the region.
 
     Attributes:
-        layer_id: Identificador estable; nombra el GPKG y la entrada del manifiesto.
-        title: Nombre legible para reportes.
-        publisher: Organismo que publica el dato.
-        layer_url: URL de la capa REST (termina en el id de la capa).
-        info_url: Página oficial con la descripción del dato.
-        out_fields: Campos que se conservan.
-        class_field: Campo que define la clase de riesgo (vacío si la capa no tiene clases).
-        status: Estado legal del dato (p. ej. "adopted", "recommended", "effective").
-        notes: Aviso (en inglés) que acompaña al dato en el reporte.
-        where: Filtro SQL de ArcGIS, además del rectángulo de la región.
+        layer_id: Stable id; it names the GPKG and the manifest entry.
+        title: Readable name for reports.
+        publisher: Agency that publishes the data.
+        layer_url: URL of the REST layer (it ends in the layer id).
+        info_url: Official page that describes the data.
+        out_fields: Fields that are kept.
+        class_field: Field that holds the hazard class (empty if the layer has no classes).
+        status: Legal status of the data (e.g. "adopted", "recommended", "effective").
+        notes: Notice (in English) that goes with the data in the report.
+        where: ArcGIS SQL filter, on top of the region's bounding box.
     """
 
     layer_id: str
@@ -99,7 +99,7 @@ NFHL_FLOOD_ZONES = ReferenceSource(
 )
 
 HAZARD_SOURCES: tuple[ReferenceSource, ...] = (FHSZ_SRA, FHSZ_LRA, NFHL_FLOOD_ZONES)
-"""Capas de riesgo que se recortan a la región."""
+"""Hazard layers that are clipped to the region."""
 
 CITY_LIMITS = ReferenceSource(
     layer_id="city_limits",
@@ -122,7 +122,7 @@ CITY_LIMITS = ReferenceSource(
     ),
     where=f"COUNTY='{REGION.county_name}'",
 )
-"""Ciudades y zona no incorporada (`CITY = "Unincorporated"`) para nombrar la del terreno."""
+"""Cities and the unincorporated area (`CITY = "Unincorporated"`), to name the site's city."""
 
 REFERENCE_SOURCES: tuple[ReferenceSource, ...] = (*HAZARD_SOURCES, CITY_LIMITS)
-"""Todo lo que se descarga además del límite de la región."""
+"""Everything that is downloaded besides the region boundary."""

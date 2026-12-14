@@ -66,7 +66,7 @@ def test_real_plugin_has_a_version() -> None:
 
 
 def test_real_metadata_reads_like_qgis_reads_it() -> None:
-    # QGIS usa ConfigParser con interpolación: un "%" suelto hace que omita el plugin al iniciar.
+    # QGIS uses ConfigParser with interpolation: a stray "%" makes it skip the plugin at startup.
     validate_metadata(REPO / "qgis_plugin" / "site_check" / "metadata.txt")
 
 

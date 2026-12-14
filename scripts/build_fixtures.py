@@ -1,13 +1,13 @@
-"""Genera los fixtures de prueba: recortes pequeños de las capas reales.
+"""Build the test fixtures: small clips of the real layers.
 
-Uso:
+Usage:
     python scripts/build_fixtures.py
 
-Recorta cada capa de riesgo de `data/reference/` a un margen alrededor de cada
-polígono de prueba y la guarda en `data/test_polygons/fixtures/`, junto con un
-`manifest.json` que conserva la fuente y la fecha originales. El límite de la
-región se copia completo. Así los tests del núcleo corren en CI sin red y sin
-los GeoPackage completos, y dan el mismo resultado que con los datos reales.
+Clips each hazard layer in `data/reference/` to a margin around each
+test polygon and saves it in `data/test_polygons/fixtures/`, along with a
+`manifest.json` that keeps the original source and date. The region
+boundary is copied whole. That way the core tests run in CI without network and
+without the full GeoPackages, and give the same result as with the real data.
 """
 
 import json
@@ -27,11 +27,11 @@ logger = logging.getLogger("build_fixtures")
 
 FIXTURES_DIR = TEST_POLYGONS_DIR / "fixtures"
 FIXTURE_MARGIN_M = 1_000.0
-"""Margen alrededor de cada polígono de prueba; basta con que lo cubra entero."""
+"""Margin around each test polygon; it only needs to cover it whole."""
 
 
 def fixture_mask(polygon_paths: list[Path], margin_m: float) -> gpd.GeoDataFrame:
-    """Une el rectángulo envolvente de cada polígono, ampliado `margin_m` metros."""
+    """Merge the bounding box of each polygon, grown by `margin_m` meters."""
     boxes = [
         gpd.read_file(path).to_crs(AREA_CRS).envelope.buffer(margin_m, join_style="mitre")
         for path in polygon_paths
@@ -41,7 +41,7 @@ def fixture_mask(polygon_paths: list[Path], margin_m: float) -> gpd.GeoDataFrame
 
 
 def build_layer(entry: dict[str, Any], source_dir: Path, mask: gpd.GeoDataFrame) -> int:
-    """Copia (límite) o recorta (riesgo) una capa a `FIXTURES_DIR`; devuelve sus entidades."""
+    """Copy (boundary) or clip (hazard) a layer into `FIXTURES_DIR`; return its feature count."""
     layer = gpd.read_file(source_dir / entry["file"], layer=entry["layer_name"])
     if entry["layer_name"] != REGION_LAYER_ID:
         layer = clip_to_boundary(layer, mask, target_crs=AREA_CRS)
@@ -50,7 +50,7 @@ def build_layer(entry: dict[str, Any], source_dir: Path, mask: gpd.GeoDataFrame)
 
 
 def main() -> None:
-    """Genera los fixtures y su manifiesto."""
+    """Build the fixtures and their manifest."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     source_dir = reference_data_dir()
     manifest = json.loads((source_dir / MANIFEST_FILE_NAME).read_text(encoding="utf-8"))

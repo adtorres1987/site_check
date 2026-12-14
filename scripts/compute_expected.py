@@ -1,14 +1,14 @@
-"""Calcula el resultado esperado de los polígonos de prueba.
+"""Compute the expected result of the test polygons.
 
-Uso:
+Usage:
     python scripts/compute_expected.py
 
-Lee cada caso de `TEST_CASES`, cruza su polígono con las capas de
-`data/reference/` y escribe `data/test_polygons/expected.json`.
+Reads each case in `TEST_CASES`, overlays its polygon on the layers in
+`data/reference/` and writes `data/test_polygons/expected.json`.
 
-Este cálculo es **independiente** de `site_check_core` (usa GeoPandas
-directamente): sirve como referencia para validar el núcleo en la Fase 1. Los
-valores deben revisarse a mano en QGIS antes de cerrar la Fase 0.
+This computation is **independent** of `site_check_core` (it uses GeoPandas
+directly): it is the reference for validating the core in Phase 1. The
+values must be checked by hand in QGIS before closing Phase 0.
 """
 
 import json
@@ -33,12 +33,12 @@ FULL_PCT = 100.0
 AREA_TOLERANCE_PCT = 1.0
 
 CLASS_FIELDS: dict[str, str] = {source.layer_id: source.class_field for source in HAZARD_SOURCES}
-"""Campo que define la clase de cada capa de riesgo."""
+"""Field that holds the class of each hazard layer."""
 
 
 @dataclass(frozen=True)
 class TestCase:
-    """Un polígono de prueba y lo que se espera de él."""
+    """A test polygon and what is expected of it."""
 
     file_name: str
     description: str
@@ -64,18 +64,18 @@ TEST_CASES: tuple[TestCase, ...] = (
 def area_pct_by_class(
     polygon: BaseGeometry, layer: gpd.GeoDataFrame, class_field: str
 ) -> dict[str, float]:
-    """Porcentaje del polígono cubierto por cada clase de la capa.
+    """Percentage of the polygon covered by each class of the layer.
 
-    Las entidades de una misma clase se unen antes de medir, para no contar
-    dos veces las zonas que se solapan.
+    Features of the same class are merged before measuring, so overlapping
+    zones are not counted twice.
 
     Args:
-        polygon: Polígono en el mismo CRS (métrico) que la capa.
-        layer: Capa de riesgo.
-        class_field: Campo con la clase (p. ej. `FLD_ZONE`).
+        polygon: Polygon in the same (metric) CRS as the layer.
+        layer: Hazard layer.
+        class_field: Field with the class (e.g. `FLD_ZONE`).
 
     Returns:
-        Clase → % del área del polígono, redondeado; solo clases con área > 0.
+        Class → % of the polygon area, rounded; only classes with area > 0.
     """
     candidates = layer[layer.intersects(polygon)]
     result: dict[str, float] = {}
@@ -87,14 +87,14 @@ def area_pct_by_class(
 
 
 def load_polygon(path: Path) -> BaseGeometry:
-    """Lee un GeoJSON de un solo polígono y lo devuelve en `AREA_CRS`."""
+    """Read a single-polygon GeoJSON and return it in `AREA_CRS`."""
     frame = gpd.read_file(path).to_crs(AREA_CRS)
     geometry: BaseGeometry = frame.geometry.iloc[0]
     return geometry
 
 
 def expected_for_case(case: TestCase, layers: dict[str, gpd.GeoDataFrame]) -> dict[str, Any]:
-    """Arma la entrada de `expected.json` para un caso."""
+    """Build the `expected.json` entry for a case."""
     entry: dict[str, Any] = {"description": case.description}
     if case.expected_error:
         entry["expected_error"] = case.expected_error
@@ -110,7 +110,7 @@ def expected_for_case(case: TestCase, layers: dict[str, gpd.GeoDataFrame]) -> di
 
 
 def load_layers(reference_dir: Path) -> dict[str, gpd.GeoDataFrame]:
-    """Carga las capas de riesgo de `reference_dir` en `AREA_CRS`."""
+    """Load the hazard layers of `reference_dir` in `AREA_CRS`."""
     return {
         layer_id: gpd.read_file(reference_dir / f"{layer_id}.gpkg").to_crs(AREA_CRS)
         for layer_id in CLASS_FIELDS
@@ -118,7 +118,7 @@ def load_layers(reference_dir: Path) -> dict[str, gpd.GeoDataFrame]:
 
 
 def main() -> None:
-    """Calcula todos los casos y escribe `expected.json`."""
+    """Compute every case and write `expected.json`."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     layers = load_layers(reference_data_dir())
     expected = {case.file_name: expected_for_case(case, layers) for case in TEST_CASES}
