@@ -72,7 +72,7 @@ curl -X POST --data-binary @data/test_polygons/inside_very_high.geojson \
 
 Errors use the same JSON as the server: 400 invalid polygon or request (rejected before reaching the server), 413 over 5 MiB, 422 outside the county, under 1 m² or over 50 km², 500 unexpected error, 502 unexpected server reply, 503 server not responding. Every error, 500 included, carries the CORS headers, so the browser can show it. Settings: `SITE_CHECK_QGIS_SERVER_URL` (default `http://localhost:8089/ows/`), `SITE_CHECK_ALLOWED_ORIGINS` (CORS, comma-separated, default `http://localhost:3000`) and `SITE_CHECK_API_PORT` (default 8090). To run it outside Docker: `uvicorn site_check_api.app:app --app-dir web/api --reload`.
 
-Integration tests send the 5 test polygons through the running API and compare each answer with `expected.json` and with the core run locally on `data/reference/`; they also check the out-of-county error, the 5 s limit and the PDF. They need the stack up and are skipped otherwise:
+Integration tests send the 5 test polygons through the running API and compare each answer with `expected.json` and with the core run locally on `data/reference/`; they also check the out-of-county error, the 5 s limit and the PDF. They need the stack up and are skipped otherwise. CI runs them on every push and pull request with the clipped layers in `data/test_polygons/fixtures/` (`SITE_CHECK_DATA_DIR` chooses the folder compose mounts):
 
 ```bash
 SITE_CHECK_API_URL=http://localhost:8090 pytest web/api/tests/test_integration.py

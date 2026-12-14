@@ -17,7 +17,8 @@ services:
     ports:
       - "127.0.0.1:${SITE_CHECK_SERVER_PORT:-8089}:80"
     volumes:
-      - ./data/reference:/data/reference:ro
+      # CI monta los recortes de data/test_polygons/fixtures (SITE_CHECK_DATA_DIR).
+      - ${SITE_CHECK_DATA_DIR:-./data/reference}:/data/reference:ro
     environment:
       SITE_CHECK_MAX_SITE_AREA_KM2: ${SITE_CHECK_MAX_SITE_AREA_KM2:-50}
       SITE_CHECK_MIN_SITE_AREA_M2: ${SITE_CHECK_MIN_SITE_AREA_M2:-1}
