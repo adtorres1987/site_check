@@ -1,4 +1,4 @@
-# Solo el núcleo, el servidor y la API entran en las imágenes; los datos se montan.
+# Only the core, the server and the API go into the images; the data is mounted.
 *
 !core/site_check_core/**
 !server/site_check_server/**

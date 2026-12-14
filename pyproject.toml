@@ -5,10 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "site-check"
 version = "0.0.1"
-description = "Cruza un polígono con capas públicas de riesgo (incendio, inundación) y reporta el % de área afectada."
+description = "Overlays a polygon on public hazard layers (fire, flood) and reports the % of area affected."
 readme = "README.md"
 requires-python = ">=3.12"
-# Mínimos compatibles con lo que incluye QGIS 4 (shapely 2.1, pyproj 3.7, pyogrio 0.12).
+# Minimums compatible with what QGIS 4 ships (shapely 2.1, pyproj 3.7, pyogrio 0.12).
 dependencies = [
     "numpy>=1.21",
     "shapely>=2.1",
@@ -17,12 +17,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Ingesta de capas de referencia (scripts/), no la usa el núcleo.
+# Ingestion of the reference layers (scripts/); the core does not use it.
 ingest = [
     "requests>=2.32",
     "geopandas>=1.0",
 ]
-# API web (web/api/): entrada única delante de QGIS Server.
+# Web API (web/api/): the single entry point in front of QGIS Server.
 api = [
     "fastapi>=0.115",
     "httpx>=0.27",
@@ -38,7 +38,7 @@ dev = [
     "pandas-stubs",
     "types-shapely",
     "pypdf>=5",
-    # Gestiona el entorno desde uv.lock (`uv sync --extra dev`); en el lock para que uv sync lo conserve.
+    # Manages the environment from uv.lock (`uv sync --extra dev`); in the lock so uv sync keeps it.
     "uv>=0.13",
 ]
 
@@ -64,7 +64,7 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF", "PL", "T20", "BLE", 
 ignore = ["D203", "D213"]
 
 [tool.ruff.lint.per-file-ignores]
-# En tests se permiten literales y no se exigen docstrings.
+# Tests may use literals and do not require docstrings.
 "core/tests/**" = ["D", "PLR2004"]
 "scripts/tests/**" = ["D", "PLR2004"]
 "qgis_plugin/tests/**" = ["D", "PLR2004"]
@@ -99,7 +99,7 @@ strict = true
 module = ["geopandas.*", "pyogrio.*", "qgis.*"]
 ignore_missing_imports = true
 
-# QGIS no publica stubs: el plugin hereda de clases que mypy ve como Any.
+# QGIS publishes no stubs: the plugin inherits from classes mypy sees as Any.
 [[tool.mypy.overrides]]
 module = ["site_check.*", "site_check_server.*"]
 disallow_subclassing_any = false

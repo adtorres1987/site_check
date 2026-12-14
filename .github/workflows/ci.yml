@@ -56,7 +56,7 @@ jobs:
         run: npx eslint .
 
       - name: TypeScript
-        # `next typegen` crea los tipos de rutas (LayoutProps) que tsc necesita.
+        # `next typegen` creates the route types (LayoutProps) that tsc needs.
         run: npm run typecheck
 
       - name: Vitest
@@ -66,8 +66,8 @@ jobs:
         run: npx next build
 
   integration:
-    # Los 5 polígonos de prueba a través de la API y QGIS Server (docker compose),
-    # con los recortes de data/test_polygons/fixtures en lugar de data/reference.
+    # The 5 test polygons through the API and QGIS Server (docker compose),
+    # with the clips in data/test_polygons/fixtures instead of data/reference.
     runs-on: ubuntu-latest
     env:
       SITE_CHECK_DATA_DIR: ./data/test_polygons/fixtures

@@ -1,12 +1,12 @@
-# QGIS Server 4.4 con el servicio SITECHECK y la API web delante.
+# QGIS Server 4.4 with the SITECHECK service and the web API in front of it.
 #   docker compose up -d --build
 #   curl -X POST --data-binary @data/test_polygons/inside_very_high.geojson \
 #       http://localhost:8090/api/analyze
 #
-# La API es la entrada para clientes; QGIS Server solo se publica en localhost
-# para los tests de integración del servidor.
+# The API is the entry point for clients; QGIS Server is only published on localhost
+# for the server integration tests.
 #
-# La imagen oficial solo existe para amd64; en Apple Silicon corre emulada.
+# The official image only exists for amd64; on Apple Silicon it runs emulated.
 services:
   qgis-server:
     build:
@@ -17,15 +17,15 @@ services:
     ports:
       - "127.0.0.1:${SITE_CHECK_SERVER_PORT:-8089}:80"
     volumes:
-      # CI monta los recortes de data/test_polygons/fixtures (SITE_CHECK_DATA_DIR).
+      # CI mounts the clips in data/test_polygons/fixtures (SITE_CHECK_DATA_DIR).
       - ${SITE_CHECK_DATA_DIR:-./data/reference}:/data/reference:ro
     environment:
       SITE_CHECK_MAX_SITE_AREA_KM2: ${SITE_CHECK_MAX_SITE_AREA_KM2:-50}
       SITE_CHECK_MIN_SITE_AREA_M2: ${SITE_CHECK_MIN_SITE_AREA_M2:-1}
-    # tini como PID 1: si el healthcheck mata a QGIS Server, el contenedor termina y se reinicia.
+    # tini as PID 1: if the healthcheck kills QGIS Server, the container exits and restarts.
     init: true
-    # Analiza un polígono de prueba: falla si QGIS Server, el plugin o los datos no responden.
-    # Tras 3 fallos seguidos reinicia QGIS Server (ver server/healthcheck.sh).
+    # Analyzes a test polygon: it fails if QGIS Server, the plugin or the data do not respond.
+    # After 3 failures in a row it restarts QGIS Server (see server/healthcheck.sh).
     healthcheck:
       test: ["CMD", "/usr/local/bin/site-check-healthcheck.sh"]
       interval: 30s

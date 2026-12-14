@@ -9,15 +9,15 @@ __pycache__/
 build/
 dist/
 
-# Datos de referencia descargados (se regeneran con scripts/fetch_reference.py)
+# Downloaded reference data (regenerated with scripts/fetch_reference.py)
 data/reference/*
 !data/reference/.gitkeep
 
-# Parcelas de prueba locales (exportadas del FeatureServer del condado)
+# Local test parcels (exported from the county FeatureServer)
 data/*.gpkg
 data/testSBCounty.geojson
 
-# GeoPackage: archivos temporales de SQLite
+# GeoPackage: temporary SQLite files
 *.gpkg-wal
 *.gpkg-shm
 
@@ -25,7 +25,7 @@ data/testSBCounty.geojson
 node_modules/
 .next/
 
-# Entorno y SO
+# Environment and OS
 .env
 .env.*
 .DS_Store
