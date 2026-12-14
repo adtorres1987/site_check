@@ -24,6 +24,9 @@ REGION_OUTSIDE_TOLERANCE_PCT = 1.0
 
 M2_PER_KM2 = 1_000_000.0
 
+MIN_CITY_SHARE_PCT = 1.0
+"""% mínimo del terreno para nombrar una ciudad: lo menor suele ser desalineación de los datos."""
+
 MAX_BODY_BYTES = 5 * 1024 * 1024
 """Tamaño máximo del cuerpo de una petición (5 MiB): sobra para el polígono de un terreno."""
 
@@ -53,14 +56,21 @@ class Region:
         name: Nombre legible, usado en reportes y mensajes de error.
         state_fips: Código FIPS del estado.
         county_geoid: GEOID del condado según el Census (estado + condado).
+        county_name: Nombre del condado como lo escribe CDTFA en sus límites de ciudades.
     """
 
     name: str
     state_fips: str
     county_geoid: str
+    county_name: str
 
 
-REGION = Region(name="San Bernardino County, CA", state_fips="06", county_geoid="06071")
+REGION = Region(
+    name="San Bernardino County, CA",
+    state_fips="06",
+    county_geoid="06071",
+    county_name="San Bernardino County",
+)
 
 
 def reference_data_dir() -> Path:

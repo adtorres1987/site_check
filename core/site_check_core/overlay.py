@@ -18,7 +18,7 @@ from site_check_core.geometry import (
     keep_polygonal,
     prepare_site_geometry,
 )
-from site_check_core.layers import LayerInfo, LayerRegistry
+from site_check_core.layers import UNINCORPORATED_CITY, LayerInfo, LayerRegistry
 from site_check_core.settings import (
     REGION_OUTSIDE_TOLERANCE_PCT,
     max_site_area_m2,
@@ -75,18 +75,21 @@ class SiteCheckResult:
         site_area_m2: Área del terreno en metros cuadrados.
         region_name: Región analizada.
         layers: Un resultado por capa de riesgo, en el orden del manifiesto.
+        city: Ciudades del terreno (una clase por ciudad; la zona no incorporada se
+            llama "Unincorporated <región>"), o `None` si no hay capa de ciudades.
     """
 
     site_geometry: SiteGeometry
     site_area_m2: float
     region_name: str
     layers: tuple[LayerResult, ...]
+    city: LayerResult | None = None
 
 
 def analyze_site(
     site: SiteInput, source: ReferenceLayerSource, registry: LayerRegistry
 ) -> SiteCheckResult:
-    """Valida el terreno y lo cruza con cada capa de riesgo del registro.
+    """Valida el terreno, lo cruza con cada capa de riesgo y nombra sus ciudades.
 
     Raises:
         InvalidGeometryError: Si el polígono es inválido.
@@ -107,7 +110,24 @@ def analyze_site(
         site_area_m2=geometry.area,
         region_name=registry.region_name,
         layers=layers,
+        city=_analyze_city(geometry, source, registry),
     )
+
+
+def _analyze_city(
+    site: BaseGeometry, source: ReferenceLayerSource, registry: LayerRegistry
+) -> LayerResult | None:
+    layer = registry.city_layer()
+    if layer is None:
+        return None
+    unincorporated = f"{UNINCORPORATED_CITY} {registry.region_name}"
+    zones = [
+        HazardZone(unincorporated, zone.geometry)
+        if zone.hazard_class == UNINCORPORATED_CITY
+        else zone
+        for zone in source.zones_intersecting(layer, site)
+    ]
+    return _analyze_layer(site, layer, zones)
 
 
 def check_site_area(site: BaseGeometry, *, min_area_m2: float, max_area_m2: float) -> None:

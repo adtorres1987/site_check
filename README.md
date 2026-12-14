@@ -29,10 +29,11 @@ After changing dependencies in `pyproject.toml`, run `uv lock` and commit `uv.lo
 The GeoPackages in `data/reference/` are not committed to git. Generate them with:
 
 ```bash
-python scripts/fetch_reference.py            # or --out-dir <folder>
+python scripts/fetch_reference.py                      # or --out-dir <folder>
+python scripts/fetch_reference.py --only city_limits   # just one layer, into an existing manifest.json
 ```
 
-This takes about 15 minutes, most of it for FEMA's NFHL. See [data/README.md](data/README.md) for the sources and the `manifest.json` format.
+The full download takes about 15 minutes, most of it for FEMA's NFHL. See [data/README.md](data/README.md) for the sources and the `manifest.json` format.
 
 ## QGIS plugin
 
@@ -42,7 +43,7 @@ Requires QGIS 4.0 or newer. Build the installable zip, which bundles a copy of t
 python scripts/package_plugin.py             # writes dist/site_check-<version>.zip
 ```
 
-In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Then run **Processing Toolbox → Site Check → Site check (hazard overlay)**. Point *Reference data folder* at the folder with `manifest.json` and its four `.gpkg` files (or set `SITE_CHECK_REFERENCE_DIR`); the plugin remembers it. On another computer, copy the whole `data/reference/` folder: it is not in git. The algorithm writes a results table and a zones layer. If you choose a PDF file, it also writes one report with a section per parcel, titled with the *Parcel name field* (for example the APN). Tick *Selected features only* to report on just a few parcels. It uses shapely, pyproj and pyogrio from the Python that ships with QGIS.
+In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**. Then run **Processing Toolbox → Site Check → Site check (hazard overlay)**. Point *Reference data folder* at the folder with `manifest.json` and its `.gpkg` files (or set `SITE_CHECK_REFERENCE_DIR`); the plugin remembers it. On another computer, copy the whole `data/reference/` folder: it is not in git. The algorithm writes a results table and a zones layer. If you choose a PDF file, it also writes one report with a section per parcel, titled with the *Parcel name field* (for example the APN). Tick *Selected features only* to report on just a few parcels. It uses shapely, pyproj and pyogrio from the Python that ships with QGIS.
 
 ## QGIS Server
 
@@ -120,5 +121,6 @@ The same checks run on every commit (pre-commit) and in GitHub Actions.
 | Fire Hazard Severity Zones, LRA | CAL FIRE / OSFM | **Recommended** map (March 24, 2025); each city adopts it by ordinance |
 | Flood Hazard Zones (NFHL) | FEMA | Effective data only |
 | County boundary | U.S. Census Bureau (TIGERweb) | Current |
+| City boundaries (names the site's city) | CDTFA | Current; tax-jurisdiction boundaries, not precise legal city limits |
 
 A gap in a hazard layer means **no data**, not **no risk**. For example, federal lands have no FHSZ classification.

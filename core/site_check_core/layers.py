@@ -16,6 +16,11 @@ from site_check_core.errors import LayerUnavailableError
 SUPPORTED_MANIFEST_VERSION = 1
 REGION_LAYER_ID = "region_boundary"
 """Capa con el límite de la región; no es una capa de riesgo."""
+CITY_LAYER_ID = "city_limits"
+"""Capa opcional con las ciudades; nombra la ciudad del terreno, no es una capa de riesgo."""
+UNINCORPORATED_CITY = "Unincorporated"
+"""Valor de la clase de `CITY_LAYER_ID` fuera de toda ciudad (así lo escribe CDTFA)."""
+_NON_HAZARD_LAYER_IDS = frozenset({REGION_LAYER_ID, CITY_LAYER_ID})
 
 _MANIFEST_LAYER_ID = "manifest"
 
@@ -81,9 +86,13 @@ class LayerRegistry:
         """
         return self.get(REGION_LAYER_ID)
 
+    def city_layer(self) -> LayerInfo | None:
+        """Devuelve la capa de ciudades, o `None` si el manifiesto no la registra."""
+        return next((layer for layer in self.layers if layer.layer_id == CITY_LAYER_ID), None)
+
     def hazard_layers(self) -> tuple[LayerInfo, ...]:
-        """Devuelve las capas de riesgo (todas menos el límite de la región)."""
-        return tuple(layer for layer in self.layers if layer.layer_id != REGION_LAYER_ID)
+        """Devuelve las capas de riesgo (todas menos el límite de la región y las ciudades)."""
+        return tuple(layer for layer in self.layers if layer.layer_id not in _NON_HAZARD_LAYER_IDS)
 
 
 def load_manifest(path: Path) -> LayerRegistry:

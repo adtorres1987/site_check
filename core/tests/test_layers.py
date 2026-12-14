@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from site_check_core.errors import LayerUnavailableError
-from site_check_core.layers import REGION_LAYER_ID, LayerRegistry, load_manifest
+from site_check_core.layers import CITY_LAYER_ID, REGION_LAYER_ID, LayerRegistry, load_manifest
 
 
 def _entry(layer_id: str, class_field: str) -> dict[str, Any]:
@@ -72,6 +72,24 @@ def test_hazard_layers_exclude_the_region_boundary(tmp_path: Path) -> None:
         "nfhl_flood_zones",
     ]
     assert registry.region_layer().layer_id == REGION_LAYER_ID
+
+
+def test_city_layer_is_not_a_hazard_layer(tmp_path: Path) -> None:
+    layers = {
+        REGION_LAYER_ID: _entry(REGION_LAYER_ID, ""),
+        "fhsz_sra": _entry("fhsz_sra", "FHSZ_Description"),
+        CITY_LAYER_ID: _entry(CITY_LAYER_ID, "CITY"),
+    }
+    registry = load_manifest(_write_manifest(tmp_path, layers=layers))
+
+    assert [layer.layer_id for layer in registry.hazard_layers()] == ["fhsz_sra"]
+    city = registry.city_layer()
+    assert city is not None
+    assert city.class_field == "CITY"
+
+
+def test_city_layer_is_optional(tmp_path: Path) -> None:
+    assert load_manifest(_write_manifest(tmp_path)).city_layer() is None
 
 
 def test_get_unknown_layer_raises(tmp_path: Path) -> None:

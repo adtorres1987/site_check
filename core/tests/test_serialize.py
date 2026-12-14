@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -57,6 +58,23 @@ def test_header_has_version_region_and_area(border: dict[str, Any]) -> None:
     assert border["schema_version"] == RESULT_SCHEMA_VERSION
     assert border["region"] == result.region_name
     assert border["site_area_m2"] == result.site_area_m2
+
+
+def test_jurisdictions_name_every_city_of_the_site(border: dict[str, Any]) -> None:
+    assert border["jurisdictions"] == [
+        {
+            "name": "Unincorporated San Bernardino County, CA",
+            "area_m2": pytest.approx(160_000, rel=1e-3),
+            "pct": 100.0,
+        }
+    ]
+    assert all(layer["layer_id"] != "city_limits" for layer in border["layers"])
+
+
+def test_jurisdictions_are_empty_without_a_city_layer() -> None:
+    result = replace(_result("border_high_very_high.geojson"), city=None)
+
+    assert result_to_dict(result)["jurisdictions"] == []
 
 
 def test_layers_keep_the_manifest_order(border: dict[str, Any]) -> None:

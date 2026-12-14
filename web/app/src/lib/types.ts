@@ -30,6 +30,13 @@ export interface LayerResult {
   classes: HazardClassShare[];
 }
 
+/** Una ciudad (o la zona no incorporada) y la parte del terreno que cae en ella. */
+export interface Jurisdiction {
+  name: string;
+  area_m2: number;
+  pct: number;
+}
+
 export interface SiteCheckResult {
   schema_version: number;
   region: string;
@@ -37,6 +44,8 @@ export interface SiteCheckResult {
   /** El terreno ya validado, en EPSG:4326. */
   site: SiteGeometry;
   layers: LayerResult[];
+  /** Todas las ciudades del terreno, sin filtrar; falta en APIs anteriores a la tarea 2.9. */
+  jurisdictions?: Jurisdiction[];
 }
 
 /** Error de la API: el mismo formato que el servicio SITECHECK. */

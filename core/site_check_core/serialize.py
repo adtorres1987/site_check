@@ -32,7 +32,8 @@ def result_to_dict(result: SiteCheckResult) -> dict[str, Any]:
 
     Returns:
         Un diccionario con `schema_version`, `region`, `site_area_m2`, `site`
-        (GeoJSON) y `layers`.
+        (GeoJSON), `layers` y `jurisdictions` (todas las ciudades del terreno con su
+        área y %, sin filtrar; vacía si no hay capa de ciudades).
     """
     return {
         "schema_version": RESULT_SCHEMA_VERSION,
@@ -40,7 +41,17 @@ def result_to_dict(result: SiteCheckResult) -> dict[str, Any]:
         "site_area_m2": result.site_area_m2,
         "site": _to_web_geojson(result.site_geometry),
         "layers": [_layer_to_dict(layer, result) for layer in result.layers],
+        "jurisdictions": _jurisdictions(result.city),
     }
+
+
+def _jurisdictions(city: LayerResult | None) -> list[dict[str, Any]]:
+    if city is None:
+        return []
+    return [
+        {"name": share.hazard_class, "area_m2": share.area_m2, "pct": share.pct}
+        for share in city.shares
+    ]
 
 
 def error_to_dict(error: SiteCheckError) -> dict[str, str]:

@@ -11,8 +11,9 @@ from datetime import datetime
 from shapely.geometry import MultiPolygon, Polygon
 from shapely.geometry.base import BaseGeometry
 
-from site_check_core.overlay import LayerResult, SiteCheckResult
+from site_check_core.overlay import ClassShare, LayerResult, SiteCheckResult
 from site_check_core.pdf import BLACK, Box, Color, PdfDocument, PdfPage, estimate_text_width
+from site_check_core.settings import MIN_CITY_SHARE_PCT
 from site_check_core.tabulate import NO_DATA_CLASS, ResultRow, has_no_data, result_rows
 
 M2_PER_HECTARE = 10_000.0
@@ -117,8 +118,13 @@ def _write_site(flow: "_Flow", site: SiteReport, generated_at: datetime) -> None
     _write_header(flow, result, site.site_name, generated_at)
     _write_maps(flow, result)
     _write_table(flow, result_rows(result))
-    _write_sources(flow, result.layers)
-    _write_notices(flow, result.layers)
+    _write_sources(flow, _documented_layers(result))
+    _write_notices(flow, _documented_layers(result))
+
+
+def _documented_layers(result: SiteCheckResult) -> tuple[LayerResult, ...]:
+    """Capas cuya fuente y avisos van en el reporte: las de riesgo y la de ciudades."""
+    return result.layers if result.city is None else (*result.layers, result.city)
 
 
 class _Flow:
@@ -192,8 +198,28 @@ def _write_header(
     flow.text_line("Site Check report", TITLE_SIZE, bold=True)
     flow.text_line(site_name, HEADING_SIZE, bold=True)
     flow.text_line(f"Region: {result.region_name}")
+    cities = city_line(result.city.shares) if result.city else ""
+    if cities:
+        flow.text_line(f"City: {cities}")
     flow.text_line(f"Site area: {hectares:,.2f} ha ({hectares * ACRES_PER_HECTARE:,.2f} acres)")
     flow.text_line(f"Generated: {_format_datetime(generated_at)}")
+
+
+def city_line(shares: Sequence[ClassShare]) -> str:
+    """Las ciudades del terreno para el reporte, p. ej. "Fontana (80.0%), Rialto (20.0%)".
+
+    Omite las de menos de `MIN_CITY_SHARE_PCT`; con una sola, va sin porcentaje.
+
+    Args:
+        shares: Clases de la capa de ciudades, de mayor a menor porcentaje.
+
+    Returns:
+        El texto, o "" si ninguna ciudad llega al mínimo.
+    """
+    named = [share for share in shares if share.pct >= MIN_CITY_SHARE_PCT]
+    if len(named) == 1:
+        return named[0].hazard_class
+    return ", ".join(f"{share.hazard_class} ({share.pct:.1f}%)" for share in named)
 
 
 def _format_datetime(moment: datetime) -> str:

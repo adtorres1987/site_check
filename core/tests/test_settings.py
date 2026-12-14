@@ -72,3 +72,7 @@ def test_min_site_area_rejects_a_bad_override(monkeypatch: pytest.MonkeyPatch, v
 
     with pytest.raises(ValueError, match=settings.MIN_SITE_AREA_ENV):
         settings.min_site_area_m2()
+
+
+def test_cities_under_one_percent_of_the_site_are_not_named() -> None:
+    assert settings.MIN_CITY_SHARE_PCT == 1.0

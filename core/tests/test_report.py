@@ -6,16 +6,18 @@ from pathlib import Path
 
 import pytest
 from pypdf import PdfReader
+from shapely.geometry import Polygon
 
 from site_check_core.geometry import parse_geojson
 from site_check_core.layers import load_manifest
-from site_check_core.overlay import SiteCheckResult, analyze_site
+from site_check_core.overlay import ClassShare, SiteCheckResult, analyze_site
 from site_check_core.report import (
     FIRE_LAYERS_NOTICE,
     NO_DATA_NOTICE,
     SiteReport,
     build_report,
     build_reports,
+    city_line,
 )
 from site_check_core.sources import GeoPackageLayerSource
 
@@ -53,6 +55,41 @@ def test_header_names_the_site_region_area_and_date(border_report: str) -> None:
     assert "16.00 ha" in border_report
     assert "39.54 acres" in border_report
     assert "2026-12-03 18:30 UTC" in border_report
+
+
+def test_header_names_the_city(border_report: str) -> None:
+    assert "City: Unincorporated San Bernardino County, CA" in border_report
+
+
+def test_sources_and_notices_include_the_city_layer(border_report: str) -> None:
+    flattened = " ".join(border_report.split())
+    assert "California Department of Tax and Fee Administration (CDTFA)" in flattened
+    assert "they are not precise legal city limits" in flattened
+
+
+def _share(name: str, pct: float) -> ClassShare:
+    return ClassShare(hazard_class=name, area_m2=pct, pct=pct, geometry=Polygon())
+
+
+def test_city_line_names_one_city_without_a_percentage() -> None:
+    assert city_line([_share("Fontana", 100.0)]) == "Fontana"
+
+
+def test_city_line_gives_the_percentage_of_each_city() -> None:
+    shares = [_share("Fontana", 80.0), _share("Rialto", 20.0)]
+
+    assert city_line(shares) == "Fontana (80.0%), Rialto (20.0%)"
+
+
+def test_city_line_skips_slivers_under_one_percent() -> None:
+    assert city_line([_share("Fontana", 99.7), _share("Rialto", 0.3)]) == "Fontana"
+    assert city_line([_share("Rialto", 0.3)]) == ""
+
+
+def test_report_without_a_city_layer_has_no_city_line() -> None:
+    result = replace(_result("border_high_very_high.geojson"), city=None)
+
+    assert "City:" not in _text(build_report(result, "Parcel", GENERATED_AT))
 
 
 def test_table_lists_each_class_with_its_percentage(border_report: str) -> None:

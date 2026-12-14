@@ -25,7 +25,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from reference_sources import HAZARD_SOURCES, REGION_BOUNDARY, ReferenceSource
+from reference_sources import REFERENCE_SOURCES, REGION_BOUNDARY, ReferenceSource
 from site_check_core.geometry import keep_polygonal
 from site_check_core.settings import AREA_CRS, REGION, WEB_CRS, reference_data_dir
 
@@ -131,7 +131,7 @@ class ArcGisLayerClient:
         payload = self.query(
             source,
             {
-                "where": "1=1",
+                "where": source.where,
                 "geometry": ",".join(str(value) for value in bounds),
                 "geometryType": "esriGeometryEnvelope",
                 "inSR": "4326",
@@ -202,6 +202,13 @@ def _manifest_entry(record: LayerRecord) -> dict[str, Any]:
     }
 
 
+def merge_manifest(existing: dict[str, Any], records: Sequence[LayerRecord]) -> dict[str, Any]:
+    """Añade o reemplaza en un manifiesto las capas recién descargadas; el resto no cambia."""
+    layers = dict(existing["layers"])
+    layers.update(build_manifest(existing["region"], records)["layers"])
+    return {**existing, "layers": layers}
+
+
 def build_session() -> requests.Session:
     """Crea una sesión HTTP con reintentos y espera exponencial."""
     retry = Retry(
@@ -249,13 +256,24 @@ def save_layer(layer: gpd.GeoDataFrame, source: ReferenceSource, out_dir: Path) 
 
 
 def fetch_all(out_dir: Path, sources: Sequence[ReferenceSource]) -> list[LayerRecord]:
-    """Descarga el límite de la región y cada capa de riesgo, y las guarda."""
+    """Descarga el límite de la región y cada capa, y las guarda."""
     out_dir.mkdir(parents=True, exist_ok=True)
     client = ArcGisLayerClient(session=build_session())
     boundary = fetch_region_boundary(client)
     records = [save_layer(boundary.to_crs(AREA_CRS), REGION_BOUNDARY, out_dir)]
+    return records + fetch_clipped(client, boundary, sources, out_dir)
+
+
+def fetch_clipped(
+    client: ArcGisLayerClient,
+    boundary: gpd.GeoDataFrame,
+    sources: Sequence[ReferenceSource],
+    out_dir: Path,
+) -> list[LayerRecord]:
+    """Descarga cada capa dentro del rectángulo de la región, la recorta y la guarda."""
     min_x, min_y, max_x, max_y = (float(value) for value in boundary.total_bounds)
     bounds: Bounds = (min_x, min_y, max_x, max_y)
+    records = []
     for source in sources:
         raw = client.fetch(source, bounds)
         clipped = clip_to_boundary(raw, boundary, target_crs=AREA_CRS)
@@ -263,22 +281,47 @@ def fetch_all(out_dir: Path, sources: Sequence[ReferenceSource]) -> list[LayerRe
     return records
 
 
-def write_manifest(out_dir: Path, records: Sequence[LayerRecord]) -> Path:
+def write_manifest(out_dir: Path, manifest: dict[str, Any]) -> Path:
     """Escribe `manifest.json` en `out_dir` y devuelve su ruta."""
     path = out_dir / MANIFEST_FILE_NAME
-    manifest = build_manifest(region_name=REGION.name, records=records)
     path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    """Punto de entrada de la línea de comandos."""
+def update_layers(out_dir: Path, sources: Sequence[ReferenceSource]) -> dict[str, Any]:
+    """Descarga solo `sources` y las añade al manifiesto que ya existe en `out_dir`.
+
+    El límite de la región se descarga para recortar, pero no se vuelve a guardar.
+    """
+    existing = json.loads((out_dir / MANIFEST_FILE_NAME).read_text(encoding="utf-8"))
+    client = ArcGisLayerClient(session=build_session())
+    boundary = fetch_region_boundary(client)
+    return merge_manifest(existing, fetch_clipped(client, boundary, sources, out_dir))
+
+
+def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
+    """Lee los argumentos: `--out-dir` y, opcionalmente, `--only <layer_id>` (repetible)."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--out-dir", type=Path, default=reference_data_dir())
-    args = parser.parse_args(argv)
+    parser.add_argument(
+        "--only",
+        action="append",
+        choices=[source.layer_id for source in REFERENCE_SOURCES],
+        help="download only this layer and update its entry in an existing manifest.json",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Punto de entrada de la línea de comandos."""
+    args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    records = fetch_all(args.out_dir, HAZARD_SOURCES)
-    manifest_path = write_manifest(args.out_dir, records)
+    if args.only:
+        sources = [source for source in REFERENCE_SOURCES if source.layer_id in args.only]
+        manifest = update_layers(args.out_dir, sources)
+    else:
+        manifest = build_manifest(REGION.name, fetch_all(args.out_dir, REFERENCE_SOURCES))
+    manifest_path = write_manifest(args.out_dir, manifest)
     logger.info("Manifest written to %s", manifest_path)
 
 

@@ -13,7 +13,7 @@ from site_check_core.errors import (
     SiteTooSmallError,
 )
 from site_check_core.geometry import SiteInput
-from site_check_core.layers import REGION_LAYER_ID, LayerInfo, LayerRegistry
+from site_check_core.layers import CITY_LAYER_ID, REGION_LAYER_ID, LayerInfo, LayerRegistry
 from site_check_core.overlay import analyze_site, calculate_affected_area_pct, check_site_area
 from site_check_core.settings import AREA_CRS, MAX_SITE_AREA_ENV, MIN_SITE_AREA_ENV
 from site_check_core.sources import HazardZone
@@ -143,6 +143,32 @@ def test_analyze_site_reports_the_share_without_data() -> None:
 
     assert flood.covered_pct == pytest.approx(50.0)
     assert flood.no_data_pct == pytest.approx(50.0)
+
+
+CITY_REGISTRY = LayerRegistry(
+    region_name="Test County",
+    layers=(_layer(REGION_LAYER_ID), _layer("fire"), _layer(CITY_LAYER_ID)),
+)
+
+
+def test_analyze_site_names_the_cities_of_the_site() -> None:
+    cities = [_zone("Fontana", box(0, 0, 13, 100)), _zone("Unincorporated", box(13, 0, 1000, 100))]
+    source = FakeSource(zones={CITY_LAYER_ID: cities})
+
+    result = analyze_site(_site(box(10, 10, 20, 20)), source, CITY_REGISTRY)
+
+    assert [layer.layer.layer_id for layer in result.layers] == ["fire"]
+    assert result.city is not None
+    assert result.city.layer.layer_id == CITY_LAYER_ID
+    shares = {share.hazard_class: share.pct for share in result.city.shares}
+    assert shares == {
+        "Unincorporated Test County": pytest.approx(70.0),
+        "Fontana": pytest.approx(30.0),
+    }
+
+
+def test_analyze_site_without_a_city_layer_has_no_city() -> None:
+    assert analyze_site(_site(box(10, 10, 20, 20)), FakeSource(), REGISTRY).city is None
 
 
 def test_site_outside_the_region_raises() -> None:

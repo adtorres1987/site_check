@@ -57,6 +57,20 @@
       "feature_count": 6,
       "downloaded_at": "2026-12-03T01:13:30.569501+00:00",
       "class_field": "FLD_ZONE"
+    },
+    "city_limits": {
+      "title": "City boundaries (CDTFA)",
+      "publisher": "California Department of Tax and Fee Administration (CDTFA)",
+      "source_url": "https://services6.arcgis.com/snwvZ3EmaoXJiugR/arcgis/rest/services/City_and_County_Boundary_Line_Changes/FeatureServer/0",
+      "info_url": "https://services6.arcgis.com/snwvZ3EmaoXJiugR/arcgis/rest/services/City_and_County_Boundary_Line_Changes/FeatureServer",
+      "status": "current",
+      "class_field": "CITY",
+      "notes": "City boundaries for sales and use tax purposes; they are not precise legal city limits. Check with the city or the county.",
+      "file": "city_limits.gpkg",
+      "layer_name": "city_limits",
+      "crs": "EPSG:3310",
+      "feature_count": 2,
+      "downloaded_at": "2026-12-14T22:02:30.814138+00:00"
     }
   }
 }

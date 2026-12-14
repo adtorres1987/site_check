@@ -14,8 +14,10 @@ from fetch_reference import (
     build_manifest,
     chunked,
     clip_to_boundary,
+    merge_manifest,
+    parse_args,
 )
-from reference_sources import FHSZ_SRA
+from reference_sources import CITY_LIMITS, FHSZ_SRA
 
 AREA_CRS = "EPSG:3310"
 
@@ -66,6 +68,36 @@ def test_build_manifest_records_source_date_and_crs() -> None:
     json.dumps(manifest)
 
 
+def _record(source: Any, downloaded_at: datetime) -> LayerRecord:
+    return LayerRecord(
+        source=source,
+        file_name=f"{source.layer_id}.gpkg",
+        feature_count=1,
+        crs=AREA_CRS,
+        downloaded_at=downloaded_at,
+    )
+
+
+def test_merge_manifest_adds_or_replaces_only_the_fetched_layers() -> None:
+    old = datetime(2026, 12, 3, tzinfo=UTC)
+    existing = build_manifest(region_name="Test County", records=[_record(FHSZ_SRA, old)])
+
+    merged = merge_manifest(existing, [_record(CITY_LIMITS, datetime(2026, 12, 14, tzinfo=UTC))])
+
+    assert list(merged["layers"]) == ["fhsz_sra", "city_limits"]
+    assert merged["layers"]["fhsz_sra"] == existing["layers"]["fhsz_sra"]
+    assert merged["layers"]["city_limits"]["class_field"] == "CITY"
+    assert merged["layers"]["city_limits"]["downloaded_at"] == "2026-12-14T00:00:00+00:00"
+    assert merged["region"] == "Test County"
+
+
+def test_only_accepts_the_known_layer_ids() -> None:
+    assert parse_args(["--only", "city_limits"]).only == ["city_limits"]
+    assert parse_args([]).only is None
+    with pytest.raises(SystemExit):
+        parse_args(["--only", "nope"])
+
+
 @dataclass
 class FakeResponse:
     payload: dict[str, Any]
@@ -112,6 +144,23 @@ def test_client_fetches_features_in_chunks_of_object_ids() -> None:
     assert frame.crs == "EPSG:4326"
     assert session.calls[1]["data"]["objectIds"] == "1,2"
     assert session.calls[2]["data"]["objectIds"] == "3"
+
+
+def test_client_filters_by_the_source_where_clause() -> None:
+    session = FakeSession(
+        responses=[
+            {"objectIdFieldName": "OBJECTID", "objectIds": [1]},
+            {"type": "FeatureCollection", "features": [_feature(1)]},
+        ]
+    )
+
+    ArcGisLayerClient(session=session).fetch(CITY_LIMITS, bounds=(0.0, 0.0, 1.0, 1.0))
+
+    assert session.calls[0]["data"]["where"] == "COUNTY='San Bernardino County'"
+
+
+def test_sources_without_a_filter_fetch_everything_in_the_bounds() -> None:
+    assert FHSZ_SRA.where == "1=1"
 
 
 def test_client_raises_fetch_error_when_features_are_missing() -> None:

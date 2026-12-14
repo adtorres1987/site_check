@@ -7,6 +7,8 @@ lógica de descarga.
 
 from dataclasses import dataclass
 
+from site_check_core.settings import REGION
+
 
 @dataclass(frozen=True)
 class ReferenceSource:
@@ -22,6 +24,7 @@ class ReferenceSource:
         class_field: Campo que define la clase de riesgo (vacío si la capa no tiene clases).
         status: Estado legal del dato (p. ej. "adopted", "recommended", "effective").
         notes: Aviso (en inglés) que acompaña al dato en el reporte.
+        where: Filtro SQL de ArcGIS, además del rectángulo de la región.
     """
 
     layer_id: str
@@ -33,6 +36,7 @@ class ReferenceSource:
     class_field: str
     status: str
     notes: str
+    where: str = "1=1"
 
 
 REGION_BOUNDARY = ReferenceSource(
@@ -96,3 +100,29 @@ NFHL_FLOOD_ZONES = ReferenceSource(
 
 HAZARD_SOURCES: tuple[ReferenceSource, ...] = (FHSZ_SRA, FHSZ_LRA, NFHL_FLOOD_ZONES)
 """Capas de riesgo que se recortan a la región."""
+
+CITY_LIMITS = ReferenceSource(
+    layer_id="city_limits",
+    title="City boundaries (CDTFA)",
+    publisher="California Department of Tax and Fee Administration (CDTFA)",
+    layer_url=(
+        "https://services6.arcgis.com/snwvZ3EmaoXJiugR/arcgis/rest/services/"
+        "City_and_County_Boundary_Line_Changes/FeatureServer/0"
+    ),
+    info_url=(
+        "https://services6.arcgis.com/snwvZ3EmaoXJiugR/arcgis/rest/services/"
+        "City_and_County_Boundary_Line_Changes/FeatureServer"
+    ),
+    out_fields=("COUNTY", "CITY"),
+    class_field="CITY",
+    status="current",
+    notes=(
+        "City boundaries for sales and use tax purposes; they are not precise legal city "
+        "limits. Check with the city or the county."
+    ),
+    where=f"COUNTY='{REGION.county_name}'",
+)
+"""Ciudades y zona no incorporada (`CITY = "Unincorporated"`) para nombrar la del terreno."""
+
+REFERENCE_SOURCES: tuple[ReferenceSource, ...] = (*HAZARD_SOURCES, CITY_LIMITS)
+"""Todo lo que se descarga además del límite de la región."""
