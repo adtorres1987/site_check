@@ -1,7 +1,7 @@
-"""Algoritmo de Processing "Site check": adapta QGIS a `site_check_core`.
+"""Processing algorithm "Site check": it adapts QGIS to `site_check_core`.
 
-Aquí solo se traduce entre objetos de QGIS y del núcleo. El cálculo, la
-validación y los errores viven en `site_check_core`.
+This module only translates between QGIS objects and core objects. The computation,
+the validation and the errors live in `site_check_core`.
 """
 
 import os
@@ -53,7 +53,7 @@ DEFAULT_SITE_NAME = "Parcel {fid}"
 MANIFEST_FILE_NAME = "manifest.json"
 FULL_PROGRESS = 100.0
 REFERENCE_DIR_SETTING = "SiteCheck/referenceDir"
-"""Ajuste de QGIS donde se recuerda la última carpeta de datos de referencia usada."""
+"""QGIS setting that remembers the last reference data folder used."""
 
 _TEXT = QMetaType.Type.QString
 _REAL = QMetaType.Type.Double
@@ -80,18 +80,18 @@ ZONE_FIELDS = (
 
 
 class SiteCheckAlgorithm(QgsProcessingAlgorithm):
-    """Cruza cada polígono de entrada con las capas de riesgo de referencia."""
+    """Overlay each input polygon on the reference hazard layers."""
 
     def name(self) -> str:
         """Identificador: `sitecheck:analyzesite`."""
         return "analyzesite"
 
-    def displayName(self) -> str:  # noqa: N802 (nombre exigido por QGIS)
-        """Nombre visible en la caja de herramientas."""
+    def displayName(self) -> str:  # noqa: N802 (name required by QGIS)
+        """Name shown in the toolbox."""
         return "Site check (hazard overlay)"
 
-    def shortHelpString(self) -> str:  # noqa: N802 (nombre exigido por QGIS)
-        """Ayuda que se muestra junto al formulario del algoritmo."""
+    def shortHelpString(self) -> str:  # noqa: N802 (name required by QGIS)
+        """Help shown next to the algorithm form."""
         return (
             "Overlays each input polygon on the fire (CAL FIRE FHSZ) and flood (FEMA NFHL) "
             "reference layers and reports the area and % affected by each class, with the "
@@ -101,12 +101,12 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
             "one PDF with a section per parcel, named after the chosen field."
         )
 
-    def createInstance(self) -> "SiteCheckAlgorithm":  # noqa: N802 (nombre exigido por QGIS)
-        """Devuelve una instancia nueva para cada ejecución."""
+    def createInstance(self) -> "SiteCheckAlgorithm":  # noqa: N802 (name required by QGIS)
+        """Return a new instance for each run."""
         return SiteCheckAlgorithm()
 
     def initAlgorithm(self, config: dict[str, Any] | None = None) -> None:  # noqa: N802
-        """Declara las entradas y salidas."""
+        """Declare the inputs and outputs."""
         self.addParameter(
             QgsProcessingParameterFeatureSource(
                 INPUT, "Parcel polygons", [Qgis.ProcessingSourceType.VectorPolygon]
@@ -140,13 +140,13 @@ class SiteCheckAlgorithm(QgsProcessingAlgorithm):
             )
         )
 
-    def processAlgorithm(  # noqa: N802 (nombre exigido por QGIS)
+    def processAlgorithm(  # noqa: N802 (name required by QGIS)
         self,
         parameters: dict[str, Any],
         context: QgsProcessingContext,
         feedback: QgsProcessingFeedback,
     ) -> dict[str, Any]:
-        """Analiza cada entidad y escribe la tabla y las zonas resultantes."""
+        """Analyze each feature and write the resulting table and zones."""
         source = self.parameterAsSource(parameters, INPUT, context)
         if source is None:
             raise QgsProcessingException(self.invalidSourceError(parameters, INPUT))
@@ -218,8 +218,8 @@ def _analyze_feature(
 
 
 def _to_shapely(geometry: QgsGeometry) -> BaseGeometry:
-    # `segmentize` también convierte los tipos curvos sin arcos (MultiSurface de
-    # ArcGIS) en lineales; shapely no lee ningún tipo curvo.
+    # `segmentize` also turns curved types without arcs (ArcGIS MultiSurface)
+    # into linear ones; shapely reads no curved type.
     linear = geometry.constGet().segmentize()
     linear.dropZValue()
     linear.dropMValue()

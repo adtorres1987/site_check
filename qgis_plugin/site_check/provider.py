@@ -1,4 +1,4 @@
-"""Proveedor de Processing "Site Check"."""
+"""Processing provider "Site Check"."""
 
 from qgis.core import QgsProcessingProvider
 
@@ -8,16 +8,16 @@ PROVIDER_ID = "sitecheck"
 
 
 class SiteCheckProvider(QgsProcessingProvider):
-    """Agrupa los algoritmos de Site Check en la caja de herramientas."""
+    """Group the Site Check algorithms in the toolbox."""
 
     def id(self) -> str:
-        """Identificador usado en `qgis_process run sitecheck:...`."""
+        """Id used in `qgis_process run sitecheck:...`."""
         return PROVIDER_ID
 
     def name(self) -> str:
-        """Nombre visible en la caja de herramientas."""
+        """Name shown in the toolbox."""
         return "Site Check"
 
-    def loadAlgorithms(self) -> None:  # noqa: N802 (nombre exigido por QGIS)
-        """Registra los algoritmos del proveedor."""
+    def loadAlgorithms(self) -> None:  # noqa: N802 (name required by QGIS)
+        """Register the provider's algorithms."""
         self.addAlgorithm(SiteCheckAlgorithm())

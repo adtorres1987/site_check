@@ -20,8 +20,8 @@ def restore_core_modules() -> Iterator[None]:
 
 @pytest.mark.usefixtures("restore_core_modules")
 def test_reinstall_forgets_the_core_left_by_the_old_version() -> None:
-    # Bug: al reinstalar, QGIS solo descarga `site_check.*` y el plugin nuevo
-    # importaba el `site_check_core.report` viejo (ImportError: SiteReport).
+    # Bug: on reinstall, QGIS only unloads `site_check.*` and the new plugin
+    # imported the old `site_check_core.report` (ImportError: SiteReport).
     sys.modules[CORE] = types.ModuleType(CORE)
     sys.modules[f"{CORE}.report"] = types.ModuleType(f"{CORE}.report")
 

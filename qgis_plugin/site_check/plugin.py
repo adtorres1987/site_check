@@ -1,4 +1,4 @@
-"""Ciclo de vida del plugin: agrega y quita el proveedor de Processing."""
+"""Plugin life cycle: it adds and removes the Processing provider."""
 
 from qgis.core import QgsApplication
 
@@ -6,23 +6,23 @@ from site_check.provider import SiteCheckProvider
 
 
 class SiteCheckPlugin:
-    """Plugin sin interfaz propia: todo se usa desde la caja de herramientas de Processing."""
+    """Plugin without its own interface: everything is used from the Processing toolbox."""
 
     def __init__(self) -> None:
-        """Crea el plugin sin registrar nada todavía."""
+        """Create the plugin without registering anything yet."""
         self._provider: SiteCheckProvider | None = None
 
-    def initProcessing(self) -> None:  # noqa: N802 (nombre exigido por QGIS)
-        """Registra el proveedor; QGIS lo llama también desde `qgis_process`."""
+    def initProcessing(self) -> None:  # noqa: N802 (name required by QGIS)
+        """Register the provider; QGIS also calls this from `qgis_process`."""
         self._provider = SiteCheckProvider()
         QgsApplication.processingRegistry().addProvider(self._provider)
 
-    def initGui(self) -> None:  # noqa: N802 (nombre exigido por QGIS)
-        """Inicializa el plugin en QGIS Desktop."""
+    def initGui(self) -> None:  # noqa: N802 (name required by QGIS)
+        """Initialize the plugin in QGIS Desktop."""
         self.initProcessing()
 
     def unload(self) -> None:
-        """Quita el proveedor al desactivar el plugin."""
+        """Remove the provider when the plugin is disabled."""
         if self._provider is not None:
             QgsApplication.processingRegistry().removeProvider(self._provider)
             self._provider = None

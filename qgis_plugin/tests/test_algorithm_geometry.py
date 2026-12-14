@@ -8,8 +8,8 @@ QgsGeometry = qgis_core.QgsGeometry
 
 
 def test_curved_type_without_curves_becomes_a_multipolygon() -> None:
-    # Bug: las parcelas del FeatureServer del condado se exportan como
-    # MultiSurface sin arcos y shapely fallaba con "Nonlinear geometry types".
+    # Bug: the parcels from the county FeatureServer are exported as
+    # MultiSurface without arcs and shapely failed with "Nonlinear geometry types".
     geometry = QgsGeometry.fromWkt("MultiSurface(((0 0, 10 0, 10 10, 0 10, 0 0)))")
 
     shape = _to_shapely(geometry)
