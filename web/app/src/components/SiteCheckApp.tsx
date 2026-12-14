@@ -13,7 +13,7 @@ import { API_URL } from "@/lib/config";
 import { type LngLat, siteFromPolygon } from "@/lib/drawing";
 import { classFeatures } from "@/lib/hazardStyle";
 import { selectLayer } from "@/lib/results";
-import { readSiteFile } from "@/lib/upload";
+import { readSiteFile, type SiteOption } from "@/lib/upload";
 
 // MapLibre usa `window`: el mapa solo se carga en el navegador.
 const MapView = dynamic(() => import("@/components/MapView"), {
@@ -26,6 +26,9 @@ export function SiteCheckApp() {
   const drawing = useDrawing();
   const check = useSiteCheck(API_URL);
   const [layerId, setLayerId] = useState<string | null>(null);
+  // Un archivo con varios features: el usuario elige cuál analizar.
+  const [choices, setChoices] = useState<SiteOption[] | null>(null);
+  const [chosenIndex, setChosenIndex] = useState<number | null>(null);
   const layer = selectLayer(check.result, layerId);
   const zones = useMemo(() => (layer ? classFeatures(layer) : null), [layer]);
 
@@ -33,13 +36,21 @@ export function SiteCheckApp() {
     if (drawing.isDrawing) drawing.addVertex(lngLat);
   }
 
+  function offerChoices(next: SiteOption[] | null) {
+    setChoices(next);
+    setChosenIndex(null);
+  }
+
   function handleFinish() {
     const polygon = drawing.finish();
-    if (polygon) check.chooseSite(siteFromPolygon(polygon));
+    if (!polygon) return;
+    offerChoices(null);
+    check.chooseSite(siteFromPolygon(polygon));
   }
 
   function handleClear() {
     drawing.cancel();
+    offerChoices(null);
     check.clearSite();
     setLayerId(null);
   }
@@ -47,8 +58,21 @@ export function SiteCheckApp() {
   async function handleUpload(file: File) {
     drawing.cancel();
     const outcome = await readSiteFile(file);
-    if (outcome.ok) check.chooseSite(outcome.site);
-    else check.showError(outcome.error);
+    if (!outcome.ok) {
+      check.showError(outcome.error);
+    } else if (outcome.options.length === 1) {
+      offerChoices(null);
+      check.chooseSite(outcome.options[0].site);
+    } else {
+      offerChoices(outcome.options);
+      check.clearSite();
+    }
+  }
+
+  function handleChoose(index: number) {
+    if (!choices?.[index]) return;
+    setChosenIndex(index);
+    check.chooseSite(choices[index].site);
   }
 
   return (
@@ -60,10 +84,13 @@ export function SiteCheckApp() {
         </header>
         <SitePanel
           drawing={drawing}
-          canClear={check.site !== null || check.error !== null}
+          canClear={check.site !== null || check.error !== null || choices !== null}
           onFinish={handleFinish}
           onUpload={handleUpload}
           onClear={handleClear}
+          choices={choices}
+          chosenIndex={chosenIndex}
+          onChoose={handleChoose}
         />
         <AnalyzePanel
           hasSite={check.site !== null}

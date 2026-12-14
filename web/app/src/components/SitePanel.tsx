@@ -4,6 +4,7 @@ import type { ChangeEvent } from "react";
 
 import type { Drawing } from "@/hooks/useDrawing";
 import { MIN_VERTICES } from "@/lib/drawing";
+import type { SiteOption } from "@/lib/upload";
 
 interface SitePanelProps {
   drawing: Drawing;
@@ -12,10 +13,16 @@ interface SitePanelProps {
   onFinish: () => void;
   onUpload: (file: File) => void;
   onClear: () => void;
+  /** Features del archivo subido cuando trae más de uno; `null` si no hay que elegir. */
+  choices: SiteOption[] | null;
+  chosenIndex: number | null;
+  onChoose: (index: number) => void;
 }
 
 /** Elegir el terreno: dibujarlo en el mapa o subir un GeoJSON. */
-export function SitePanel({ drawing, canClear, onFinish, onUpload, onClear }: SitePanelProps) {
+export function SitePanel(props: SitePanelProps) {
+  const { drawing, canClear, onFinish, onUpload, onClear, choices, chosenIndex, onChoose } = props;
+
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (file) onUpload(file);
@@ -55,6 +62,32 @@ export function SitePanel({ drawing, canClear, onFinish, onUpload, onClear }: Si
           )}
         </div>
       )}
+      {choices && <FeatureChoice choices={choices} chosenIndex={chosenIndex} onChoose={onChoose} />}
     </section>
+  );
+}
+
+interface FeatureChoiceProps {
+  choices: SiteOption[];
+  chosenIndex: number | null;
+  onChoose: (index: number) => void;
+}
+
+/** Elegir cuál de los features del archivo se analiza. */
+function FeatureChoice({ choices, chosenIndex, onChoose }: FeatureChoiceProps) {
+  return (
+    <div className="choice">
+      <label htmlFor="site-feature">The file has {choices.length} features. Choose the one to analyze:</label>
+      <select id="site-feature" value={chosenIndex ?? ""} onChange={(event) => onChoose(Number(event.target.value))}>
+        <option value="" disabled>
+          Choose a feature…
+        </option>
+        {choices.map((choice, index) => (
+          <option key={index} value={index}>
+            {choice.label}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
