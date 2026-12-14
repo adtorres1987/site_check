@@ -40,6 +40,16 @@ GENERAL_NOTICES = (
     "does not replace official determinations by the agencies that publish the data.",
 )
 
+FIRE_LAYER_IDS = frozenset({"fhsz_sra", "fhsz_lra"})
+FIRE_LAYERS_NOTICE = (
+    "Why two fire layers? CAL FIRE maps fire hazard separately for the State Responsibility Area "
+    "(SRA), where the state is responsible for wildfire protection, and for the Local "
+    "Responsibility Area (LRA), where a city or the county is. They cover different land, not "
+    "different years: each part of a site falls in one or the other, so the layer that does not "
+    "apply shows 'No data'. Federal land is in neither."
+)
+"""Se imprime cuando el reporte tiene las dos capas de `FIRE_LAYER_IDS`."""
+
 NO_DATA_COLOR: Color = (0.93, 0.93, 0.93)
 CLASS_COLORS: dict[str, Color] = {
     "Moderate": (0.95, 0.82, 0.29),
@@ -301,5 +311,7 @@ def _write_sources(flow: _Flow, layers: Sequence[LayerResult]) -> None:
 def _write_notices(flow: _Flow, layers: Sequence[LayerResult]) -> None:
     flow.heading("Notices")
     notes = [f"{result.layer.title}: {result.layer.notes}" for result in layers]
-    for notice in (*GENERAL_NOTICES, *dict.fromkeys(notes)):
+    layer_ids = {result.layer.layer_id for result in layers}
+    fire = (FIRE_LAYERS_NOTICE,) if FIRE_LAYER_IDS.issubset(layer_ids) else ()
+    for notice in (*GENERAL_NOTICES, *fire, *dict.fromkeys(notes)):
         flow.paragraph(f"- {notice}")

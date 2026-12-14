@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { selectLayer } from "@/lib/results";
+import { fireNoticeLayerId, selectLayer } from "@/lib/results";
 import type { LayerResult, SiteCheckResult } from "@/lib/types";
 
 const SQUARE = { type: "Polygon" as const, coordinates: [] };
@@ -39,5 +39,17 @@ describe("selectLayer", () => {
 
   it("has nothing to show without a result", () => {
     expect(selectLayer(null, "nfhl")).toBeNull();
+  });
+});
+
+describe("fireNoticeLayerId", () => {
+  it("puts the two-fire-layers notice before the first fire layer", () => {
+    expect(fireNoticeLayerId(RESULT)).toBe("fhsz_lra");
+  });
+
+  it("skips the notice unless both fire layers are in the result", () => {
+    const onlySra = { ...RESULT, layers: [layer("fhsz_sra", true), layer("nfhl", true)] };
+
+    expect(fireNoticeLayerId(onlySra)).toBeNull();
   });
 });

@@ -19,3 +19,11 @@ export const NOTICES = [
   "Areas are computed in EPSG:3310 (California Albers). This is a screening tool and does not " +
     "replace official determinations by the agencies that publish the data.",
 ] as const;
+
+/** El mismo texto que `FIRE_LAYERS_NOTICE` en `site_check_core.report`. */
+export const FIRE_LAYERS_NOTICE =
+  "Why two fire layers? CAL FIRE maps fire hazard separately for the State Responsibility Area " +
+  "(SRA), where the state is responsible for wildfire protection, and for the Local " +
+  "Responsibility Area (LRA), where a city or the county is. They cover different land, not " +
+  "different years: each part of a site falls in one or the other, so the layer that does not " +
+  "apply shows 'No data'. Federal land is in neither.";

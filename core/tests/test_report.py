@@ -10,7 +10,13 @@ from pypdf import PdfReader
 from site_check_core.geometry import parse_geojson
 from site_check_core.layers import load_manifest
 from site_check_core.overlay import SiteCheckResult, analyze_site
-from site_check_core.report import NO_DATA_NOTICE, SiteReport, build_report, build_reports
+from site_check_core.report import (
+    FIRE_LAYERS_NOTICE,
+    NO_DATA_NOTICE,
+    SiteReport,
+    build_report,
+    build_reports,
+)
 from site_check_core.sources import GeoPackageLayerSource
 
 TEST_POLYGONS = Path(__file__).resolve().parents[2] / "data" / "test_polygons"
@@ -77,6 +83,19 @@ def test_layer_notes_are_printed_as_notices(border_report: str) -> None:
     flattened = " ".join(border_report.split())
     assert "check with the local jurisdiction whether it has been adopted" in flattened
     assert "must not be used for flood insurance" in flattened
+
+
+def test_explains_why_there_are_two_fire_layers(border_report: str) -> None:
+    assert FIRE_LAYERS_NOTICE in " ".join(border_report.split())
+
+
+def test_skips_the_fire_layers_notice_without_both_fire_layers() -> None:
+    result = _result("border_high_very_high.geojson")
+    without_lra = tuple(layer for layer in result.layers if layer.layer.layer_id != "fhsz_lra")
+
+    text = _text(build_report(replace(result, layers=without_lra), "Parcel", GENERATED_AT))
+
+    assert FIRE_LAYERS_NOTICE not in " ".join(text.split())
 
 
 def test_map_draws_the_class_colors() -> None:
