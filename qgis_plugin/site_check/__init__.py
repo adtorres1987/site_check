@@ -31,6 +31,6 @@ if _LIBS_DIR.is_dir():
 
 def classFactory(iface: Any) -> Any:  # noqa: N802 (name required by QGIS)
     """Entry point that QGIS calls when it loads the plugin."""
-    from site_check.plugin import SiteCheckPlugin  # noqa: PLC0415 (después de ajustar sys.path)
+    from site_check.plugin import SiteCheckPlugin  # noqa: PLC0415 (after adjusting sys.path)
 
     return SiteCheckPlugin()

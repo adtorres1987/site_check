@@ -2,7 +2,7 @@ import pytest
 
 qgis_core = pytest.importorskip("qgis.core")
 
-from site_check.algorithm import _to_shapely  # noqa: E402 (solo si QGIS está disponible)
+from site_check.algorithm import _to_shapely  # noqa: E402 (only if QGIS is available)
 
 QgsGeometry = qgis_core.QgsGeometry
 
