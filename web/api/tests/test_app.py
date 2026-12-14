@@ -1,6 +1,8 @@
 """La API delante de un QGIS Server falso (httpx.MockTransport)."""
 
+import asyncio
 import json
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -214,3 +216,38 @@ def test_malformed_crs_is_a_clear_400(client: TestClient, ok_server: FakeServer)
     assert response.status_code == 400
     assert response.json()["error"] == "InvalidGeometryError"
     assert ok_server.requests == []
+
+
+SLOW_VALIDATION_S = 0.5
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+@pytest.mark.anyio
+async def test_slow_validation_does_not_block_other_requests(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Regresión: validar un polígono pesado (CPU) frenaba todas las demás peticiones."""
+    monkeypatch.setattr(
+        "site_check_api.app.validate_site_body", lambda _: time.sleep(SLOW_VALIDATION_S)
+    )
+    settings = ApiSettings(qgis_server_url=SERVER_URL, allowed_origins=(ORIGIN,))
+    app = create_app(settings, transport=httpx.MockTransport(FakeServer(_json_reply(200, RESULT))))
+    finished: list[str] = []
+
+    async def call(method: str, path: str) -> None:
+        await http.request(method, path, content=INSIDE if method == "POST" else None)
+        finished.append(path)
+
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://api.test") as http:
+            analyze = asyncio.create_task(call("POST", "/api/analyze"))
+            await asyncio.sleep(SLOW_VALIDATION_S / 5)
+            await call("GET", "/api/health")
+            await analyze
+
+    assert finished == ["/api/health", "/api/analyze"]

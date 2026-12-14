@@ -19,6 +19,7 @@ import httpx
 from fastapi import FastAPI, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from site_check_api.errors import INTERNAL_ERROR, ApiError
 from site_check_api.qgis_client import QgisServerClient, ServerReply
@@ -90,7 +91,8 @@ async def _site_body(request: Request) -> bytes:
     async for chunk in request.stream():
         body.extend(chunk)
         check_body_size(len(body))
-    validate_site_body(bytes(body))
+    # Validar usa CPU (shapely, pyproj): en un hilo, para no frenar las demás peticiones.
+    await run_in_threadpool(validate_site_body, bytes(body))
     return bytes(body)
 
 
