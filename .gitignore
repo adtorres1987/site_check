@@ -34,3 +34,7 @@ node_modules/
 
 CLAUDE.md
 PLAN.md
+
+# LinkedIn post videos (large; kept local)
+docs/linkedin/*.webm
+docs/linkedin/*.mp4
