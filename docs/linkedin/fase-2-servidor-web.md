@@ -34,7 +34,8 @@ How do you keep a single error from taking down your whole service?
 
 ## Publishing notes
 
-- Suggested image: a screenshot of the web app (`localhost:3000`) with a result on the map: the side panel with "Find an address", "City: …" and the layer cards, and the map with the zones painted. For example `data/test_polygons/border_high_very_high.geojson` (50/50 Very High and High). Optional GIF: search an address → draw the site → "Analyze site" → download the PDF. Do not show private people's addresses in the image: use a public building or a test polygon.
+- Image: [`fase-2-servidor-web.png`](fase-2-servidor-web.png), a screenshot of the web app with the test polygon `border_high_very_high.geojson` analyzed: the side panel ("Find an address", the site buttons, "City: Unincorporated San Bernardino County, CA", the two-fire-layers note) and the site on the map split between High (orange) and Very High (red). No private addresses in it.
+- Optional video: `fase-2-servidor-web.mp4` (41 s, 1200 × 1200; kept out of git, recorded with Playwright): search a public address (Lake Gregory Regional Park, Crestline) → draw the site and close it on the first vertex → "Analyze site" (SRA Very High 100 %, flood X 67.16 % / A 32.84 %) → flood layer on the map → download the PDF, ending on its first page.
 - Data used in the post (checked in the Progress log):
   - Same result in Desktop (`qgis_process`), QGIS Server and the API the web uses for the 5 test polygons: largest difference 5.8e-10 points; the bowtie gives the same error in all three (criterion 1, 2026-12-08; repeated on 2026-12-14 after 2.9).
   - "Under 0.1 s": API 0.02–0.04 s for 16 ha sites (criterion 2) and 0.04–0.06 s on 2026-12-14; from click to result in the web, 0.2–0.65 s.
